@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=MTR
+GenericName=MTR
+Comment=Network diagnostics — combines traceroute and ping in real time
+Exec=zsh -c "mtr --help 2>&1 | head -40; echo; echo Tip: mtr example.com; exec zsh"
+Icon=utilities-system-monitor
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=mtr;ping;traceroute;latency;route;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=mtr;ping;traceroute;latency;route;
+X-CoreSec-Tool=true
+X-CoreSec-Category=network-analysis
+X-CoreSec-Package=mtr

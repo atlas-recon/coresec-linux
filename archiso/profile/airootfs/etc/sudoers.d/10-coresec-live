@@ -1,0 +1,4 @@
+# CoreSec Linux live medium: the demo user may run the installer and system tools
+# without a password. The installer excludes this file and installs a normal
+# password-requiring wheel rule in the target system.
+coresec ALL=(ALL:ALL) NOPASSWD: ALL

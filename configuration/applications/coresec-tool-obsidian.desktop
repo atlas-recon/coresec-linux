@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Obsidian
+GenericName=Obsidian
+Comment=Markdown knowledge base and note-taking
+Exec=obsidian
+Icon=obsidian
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=obsidian;notes;markdown;knowledge;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=obsidian;notes;markdown;knowledge;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=obsidian

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Docker
+GenericName=Docker
+Comment=Container platform — build, run and manage containers
+Exec=zsh -c "docker --version 2>&1; echo; echo Enable the service once: sudo systemctl enable --now docker; echo Add your user to the docker group: sudo usermod -aG docker $USER; exec zsh"
+Icon=applications-system
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=docker;container;compose;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=docker;container;compose;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=docker

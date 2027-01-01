@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=PostgreSQL
+GenericName=PostgreSQL
+Comment=PostgreSQL database server and psql client
+Exec=zsh -c "psql --version; echo; echo Service: sudo systemctl enable --now postgresql; echo Create a user: sudo -iu postgres createuser -P --interactive $USER; exec zsh"
+Icon=server-database
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=postgres;postgresql;psql;database;sql;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=postgres;postgresql;psql;database;sql;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=postgres

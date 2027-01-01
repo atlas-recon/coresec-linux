@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=QEMU (KVM)
+GenericName=QEMU (KVM)
+Comment=Machine emulator and virtualiser — build isolated security labs
+Exec=zsh -c "qemu-system-x86_64 --version | head -1; echo; echo KVM available: $([ -e /dev/kvm ] && echo yes || echo no); echo Tip: virt-manager for a GUI; exec zsh"
+Icon=virt-manager
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=qemu;kvm;vm;virtualisation;lab;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=qemu;kvm;vm;virtualisation;lab;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=qemu

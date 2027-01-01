@@ -1,0 +1,13 @@
+post_install() {
+    /usr/lib/coresec/deploy-release.sh || {
+        echo "CoreSec files were installed, but deployment did not complete; see pacman output." >&2
+        return 1
+    }
+}
+
+post_upgrade() {
+    /usr/lib/coresec/deploy-release.sh || {
+        echo "CoreSec files were updated, but deployment did not complete; see pacman output." >&2
+        return 1
+    }
+}

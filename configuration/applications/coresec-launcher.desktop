@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Command Center
+GenericName=The CoreSec application launcher
+Comment=The CoreSec application launcher, quick actions and session controls
+Exec=coresec-launcher
+TryExec=coresec-launcher
+Icon=applications-system
+Terminal=false
+Categories=System;
+Keywords=command center;launcher;start;menu;run;apps;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=command center;launcher;start;menu;run;apps;
+X-CoreSec-App=true

@@ -1,0 +1,25 @@
+# CoreSec Linux PowerDevil defaults (Plasma 6 powerdevilrc format).
+# Do NOT ship a Plasma 5 powermanagementprofilesrc: PowerDevil 6 migrates it
+# assuming millisecond idleTime values, so an old "1800" becomes 1.8 s and
+# auto-suspends the desktop almost immediately after login.
+[AC][Display]
+DimDisplayWhenIdle=true
+DimDisplayIdleTimeoutSec=600
+TurnOffDisplayWhenIdle=true
+TurnOffDisplayIdleTimeoutSec=1200
+LockBeforeTurnOffDisplay=false
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+
+[Battery][Display]
+DimDisplayWhenIdle=true
+DimDisplayIdleTimeoutSec=300
+TurnOffDisplayWhenIdle=true
+TurnOffDisplayIdleTimeoutSec=600
+LockBeforeTurnOffDisplay=false
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=1
+AutoSuspendIdleTimeoutSec=900
+SleepMode=1

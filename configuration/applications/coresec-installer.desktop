@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install CoreSec Linux
+GenericName=Install CoreSec Linux on a disk with the branded installer
+Comment=Install CoreSec Linux on a disk with the branded installer
+Exec=coresec-installer
+TryExec=coresec-installer
+Icon=system-software-install
+Terminal=false
+Categories=System;
+Keywords=install;installer;setup;disk;calamares;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=install;installer;setup;disk;calamares;
+X-CoreSec-App=true
+X-CoreSec-Category=settings

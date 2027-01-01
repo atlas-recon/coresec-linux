@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Hydra
+GenericName=Hydra
+Comment=Online credential auditing for authorised services (SSH, FTP, HTTP, SMB…)
+Exec=zsh -c "hydra -h 2>&1 | head -50; echo; echo Tip (authorised targets only): hydra -l admin -P wordlist.txt ssh://target; exec zsh"
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=hydra;password;bruteforce;login;audit;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=hydra;password;bruteforce;login;audit;
+X-CoreSec-Tool=true
+X-CoreSec-Category=password-auditing
+X-CoreSec-Package=hydra

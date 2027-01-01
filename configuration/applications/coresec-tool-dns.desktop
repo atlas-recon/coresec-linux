@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DNS Toolkit
+GenericName=DNS Toolkit
+Comment=dig, host and nslookup — DNS queries for reconnaissance
+Exec=zsh -c "echo DNS tools: dig, host, nslookup; echo; dig -v 2>&1 | head -1; echo; echo Tip: dig +short example.com ANY; echo Tip: host -t MX example.com; exec zsh"
+Icon=network-server
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=dig;dns;host;nslookup;mx;txt;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=dig;dns;host;nslookup;mx;txt;
+X-CoreSec-Tool=true
+X-CoreSec-Category=information-gathering
+X-CoreSec-Package=dns

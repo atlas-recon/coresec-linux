@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Customization Center
+GenericName=Personalize CoreSec Linux
+Comment=Appearance, wallpapers, lock screen depth effect, icons, dock, top bar, widgets, accents, fonts, network, power, security and development tools — no terminal required
+Exec=coresec-customize
+TryExec=coresec-customize
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;Qt;
+Keywords=appearance;wallpaper;lock screen;depth;icons;dock;top bar;widgets;animations;glass;accent;fonts;network;bluetooth;power;security;development;customize;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=appearance;wallpaper;lock screen;depth;icons;dock;top bar;widgets;animations;glass;accent;fonts;network;bluetooth;power;security;development;customize;
+X-CoreSec-App=true
+X-CoreSec-Category=settings

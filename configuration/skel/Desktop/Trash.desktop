@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Trash
+Comment=Open the wastebasket
+Exec=dolphin trash:/
+Icon=user-trash
+Terminal=false
+Categories=Utility;FileManager;
+StartupNotify=true
+X-CoreSec-Shortcut=true

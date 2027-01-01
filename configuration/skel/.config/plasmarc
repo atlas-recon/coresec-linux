@@ -1,0 +1,9 @@
+[Theme]
+name=coresec-glass
+
+[PlasmaToolTip]
+enabled=true
+
+[Wallpaper]
+image=/usr/share/wallpapers/CoreSec/coresec-landscape.jpg
+displayGeneral="image"

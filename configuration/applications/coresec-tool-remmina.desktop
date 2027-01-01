@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Remmina
+GenericName=Remmina
+Comment=Remote desktop client (RDP, VNC, SSH, SPICE)
+Exec=remmina
+Icon=org.remmina.Remmina
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=remmina;rdp;vnc;ssh;remote;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=remmina;rdp;vnc;ssh;remote;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=remmina

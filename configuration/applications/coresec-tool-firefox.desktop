@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Firefox
+GenericName=Firefox
+Comment=Web browser
+Exec=firefox
+Icon=firefox
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=firefox;browser;web;internet;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=firefox;browser;web;internet;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=firefox

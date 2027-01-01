@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="Style" type="String">
+      <label>CoreSec dynamic style</label>
+      <default>aurora</default>
+    </entry>
+    <entry name="Image" type="String">
+      <label>Base CoreSec artwork (path or URL)</label>
+      <default></default>
+    </entry>
+    <entry name="Intensity" type="Double">
+      <label>Motion intensity</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>2.0</max>
+    </entry>
+    <entry name="ShowLogo" type="Bool">
+      <label>Pulse glow around the CoreSec emblem</label>
+      <default>true</default>
+    </entry>
+    <entry name="Glow" type="Bool">
+      <label>Aurora glow overlay</label>
+      <default>true</default>
+    </entry>
+    <entry name="Particles" type="Bool">
+      <label>Purple and green particles</label>
+      <default>true</default>
+    </entry>
+    <entry name="Letters" type="Bool">
+      <label>Floating CoreSec letters</label>
+      <default>true</default>
+    </entry>
+    <entry name="Rain" type="Bool">
+      <label>Letter rain</label>
+      <default>false</default>
+    </entry>
+  </group>
+</kcfg>

@@ -1,0 +1,22 @@
+pkgname=coresec-release
+pkgver=1.1.1
+pkgrel=1
+pkgdesc="CoreSec Linux desktop applications, branding and Plasma assets"
+arch=('any')
+url="https://github.com/atlas-recon/coresec-linux"
+license=('unknown')
+depends=('bash' 'rsync')
+install="$pkgname.install"
+options=('!strip')
+
+package() {
+    local project_root
+    project_root="$(realpath "$startdir/../..")"
+    install -d "$pkgdir/opt/coresec/release"
+    rsync -a \
+        --exclude '/.git/' --exclude '/build/' --exclude '/tests/' \
+        --exclude '/.github/workflows/' --exclude '*.iso' --exclude '*.qcow2' \
+        "$project_root/" "$pkgdir/opt/coresec/release/"
+    install -Dm755 "$startdir/deploy-release.sh" \
+        "$pkgdir/usr/lib/coresec/deploy-release.sh"
+}

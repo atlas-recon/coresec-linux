@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""CoreSec dock pin helper.
+
+Usage:  coresec-dock-pin add|remove <desktop-id.desktop>
+
+Updates the `launchers` list of the Plasma Icons-Only Task Manager applet that
+forms the CoreSec dock (in ~/.config/plasma-org.kde.plasma.desktop-appletsrc),
+then restarts plasmashell so the change appears immediately. Used by the
+CoreSec launcher's right-click "Pin to dock / Remove from dock" actions.
+"""
+from __future__ import annotations
+
+import configparser
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CFG = Path.home() / ".config" / "plasma-org.kde.plasma.desktop-appletsrc"
+APPLET_RE = re.compile(r"^\[Containments\]\[(\d+)\]\[Applets\]\[(\d+)\]$")
+
+
+def restart_plasmashell() -> None:
+    try:
+        r = subprocess.run(["systemctl", "--user", "restart", "plasma-plasmashell.service"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        if r.returncode == 0:
+            time.sleep(1.2)
+            return
+    except Exception:
+        pass
+    try:
+        subprocess.run(["qdbus6", "org.kde.plasmashell", "/Main", "quit"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=6)
+    except Exception:
+        pass
+    time.sleep(1.0)
+    try:
+        subprocess.Popen(["plasmashell"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except Exception:
+        pass
+
+
+def main() -> int:
+    if len(sys.argv) != 3 or sys.argv[1] not in ("add", "remove"):
+        print("usage: coresec-dock-pin add|remove <desktop-id.desktop>", file=sys.stderr)
+        return 2
+    action, desktop_id = sys.argv[1], sys.argv[2].strip()
+    if not desktop_id.endswith(".desktop") or "/" in desktop_id:
+        print("coresec-dock-pin: invalid desktop id", file=sys.stderr)
+        return 2
+    if not CFG.exists():
+        print("coresec-dock-pin: Plasma configuration not found (is the Plasma session running?)", file=sys.stderr)
+        return 1
+
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str  # KConfig keys are case-sensitive
+    try:
+        cp.read(CFG, encoding="utf-8")
+    except Exception as exc:
+        print(f"coresec-dock-pin: cannot parse {CFG}: {exc}", file=sys.stderr)
+        return 1
+
+    targets: list[tuple[str, str]] = []
+    for sec in cp.sections():
+        m = APPLET_RE.match(sec)
+        if not m:
+            continue
+        if cp.get(sec, "plugin", fallback="").strip() == "org.kde.plasma.icontasks":
+            targets.append((m.group(1), m.group(2)))
+
+    if not targets:
+        print("coresec-dock-pin: no dock (icontasks) applet found in Plasma configuration", file=sys.stderr)
+        return 1
+
+    entry = f"applications:{desktop_id}"
+    changed = False
+    for cont, applet in targets:
+        gen = f"[Containments][{cont}][Applets][{applet}][Configuration][General]"
+        if not cp.has_section(gen):
+            cp.add_section(gen)
+        current = [x.strip() for x in cp.get(gen, "launchers", fallback="").split(",") if x.strip()]
+        if action == "add":
+            if entry not in current:
+                current.append(entry)
+                changed = True
+        else:
+            # remove both the application entry and any bare desktop-id variant
+            new = [x for x in current if x not in (entry, desktop_id)]
+            if len(new) != len(current):
+                current = new
+                changed = True
+        cp.set(gen, "launchers", ",".join(current))
+
+    if not changed:
+        print("unchanged")
+        return 0
+
+    backup = CFG.with_name(CFG.name + ".coresec-backup")
+    try:
+        shutil.copyfile(CFG, backup)
+    except Exception:
+        pass
+    tmp = CFG.with_name(CFG.name + ".coresec-tmp")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        cp.write(fh, space_around_delimiters=False)
+    os.replace(tmp, CFG)
+    restart_plasmashell()
+    print("ok")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

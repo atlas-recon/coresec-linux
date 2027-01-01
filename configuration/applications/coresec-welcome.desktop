@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Welcome
+GenericName=Welcome to CoreSec Linux — tour
+Comment=Welcome to CoreSec Linux — tour, quick launch and system readiness
+Exec=coresec-welcome-app
+TryExec=coresec-welcome-app
+Icon=help-about
+Terminal=false
+Categories=System;
+Keywords=welcome;first run;tour;help;about;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=welcome;first run;tour;help;about;
+X-CoreSec-App=true
+X-CoreSec-Category=settings

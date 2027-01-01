@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "os@coresec.example",
+                "Name": "CoreSec Solutions"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "Compact round CoreSec Linux liquid-glass pill for the dock.",
+        "EnabledByDefault": true,
+        "Icon": "coresec-launcher",
+        "Id": "org.coresec.identity",
+        "License": "MIT",
+        "Name": "CoreSec Identity Pill",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

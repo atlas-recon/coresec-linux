@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "os@coresec.example",
+                "Name": "CoreSec Solutions"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "CoreSec Linux glass clock capsule for the top bar.",
+        "EnabledByDefault": true,
+        "Icon": "preferences-system-time",
+        "Id": "org.coresec.clock",
+        "License": "MIT",
+        "Name": "CoreSec Glass Clock",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

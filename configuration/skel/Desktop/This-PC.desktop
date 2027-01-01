@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=This PC
+Comment=Browse disks, partitions, network shares and devices
+Exec=dolphin computer:/
+Icon=computer
+Terminal=false
+Categories=Utility;FileManager;
+StartupNotify=true
+X-CoreSec-Shortcut=true

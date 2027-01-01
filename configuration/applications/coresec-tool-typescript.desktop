@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=TypeScript
+GenericName=TypeScript
+Comment=TypeScript compiler (tsc)
+Exec=zsh -c "tsc --version; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=typescript;tsc;javascript;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=typescript;tsc;javascript;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=typescript

@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "os@coresec.example",
+                "Name": "CoreSec Solutions"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "CoreSec Linux top-bar brand button — globe emblem and wordmark that open the CoreSec application launcher.",
+        "EnabledByDefault": true,
+        "Icon": "coresec-launcher",
+        "Id": "org.coresec.launcher",
+        "License": "MIT",
+        "Name": "CoreSec Launcher",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

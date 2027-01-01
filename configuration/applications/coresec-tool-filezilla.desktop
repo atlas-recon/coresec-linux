@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=FileZilla
+GenericName=FileZilla
+Comment=FTP, FTPS and SFTP file transfer client
+Exec=filezilla
+Icon=filezilla
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=filezilla;ftp;sftp;transfer;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=filezilla;ftp;sftp;transfer;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=filezilla

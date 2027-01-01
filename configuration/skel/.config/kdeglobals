@@ -1,0 +1,26 @@
+[General]
+ColorScheme=CoreSecAurora
+Name=CoreSec Glass
+shadeSortColumn=true
+
+[Icons]
+Theme=breeze-dark
+
+[KDE]
+LookAndFeelPackage=org.coresec.aurora
+contrast=4
+widgetStyle=Breeze
+
+[Colors:Window]
+BackgroundAlternate=20,26,34
+BackgroundNormal=13,17,23
+DecorationFocus=220,230,240
+DecorationHover=220,230,240
+ForegroundActive=220,230,240
+ForegroundInactive=174,185,198
+ForegroundLink=255,255,255
+ForegroundNegative=240,120,134
+ForegroundNeutral=236,196,110
+ForegroundNormal=245,248,251
+ForegroundPositive=150,214,170
+ForegroundVisited=210,222,234

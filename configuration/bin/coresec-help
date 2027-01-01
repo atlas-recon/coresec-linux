@@ -1,0 +1,31 @@
+#!/bin/sh
+# CoreSec Linux command quick reference (works in bash, zsh, sh and other shells).
+cat <<'EOF'
+CoreSec Linux — command quick reference
+
+  coresec-info        System information & CoreSec Linux details
+  coresec-launcher    CoreSec Command Center (application menu)
+  coresec-terminal    CoreSec Console (Konsole, Aurora profile)
+  coresec-files       Dolphin file manager
+  coresec-monitor     Live system monitor
+  coresec-network     Network monitor
+  coresec-update      Update Manager (drives pacman against Arch repositories)
+  coresec-theme       Theme & wallpaper manager
+  coresec-effects     Visual Effects manager / performance profiles
+  coresec-settings    CoreSec Settings hub
+  coresec-welcome     Terminal welcome screen (--fast to skip typing)
+  coresec-welcome-app Graphical Welcome app (tour, quick launch, readiness)
+  coresec-installer   Install CoreSec Linux to a disk (live medium only)
+
+  Aliases   update  install  remove  search  info  clean  pclean  mirror-rank
+            ll  la  l  ports  myip  listening  gs  gl  welcome  monitor
+
+  Shell     Type a command and press Tab; history search with Ctrl+R.
+
+Useful real Arch tools:
+  sudo pacman -Syu          Update the whole system
+  sudo pacman -S <package>  Install a package
+  pacman -Ss <query>        Search the official repositories
+  systemctl status sddm     Display manager status
+  nmcli device wifi list    Wi-Fi networks (NetworkManager)
+EOF

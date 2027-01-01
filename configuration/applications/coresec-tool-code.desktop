@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Visual Studio Code
+GenericName=Visual Studio Code
+Comment=Extensible code editor for development and scripting
+Exec=code
+Icon=applications-development
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=code;vscode;editor;ide;development;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=code;vscode;editor;ide;development;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=code

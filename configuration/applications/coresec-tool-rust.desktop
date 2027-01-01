@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Rust
+GenericName=Rust
+Comment=Rust compiler and Cargo package manager
+Exec=zsh -c "rustc --version; cargo --version; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=rust;rustc;cargo;programming;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=rust;rustc;cargo;programming;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=rust

@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# CoreSec Linux welcome screen for interactive shells.
+# The typing effect can be disabled in CoreSec Visual Effects Manager (terminal typing).
+# Usage: coresec-welcome [--fast] [--no-logo] [--quiet]
+
+_coresec_typing_enabled() {
+  local v="" f
+  for f in "${HOME:-/root}/.config/coresec/effects.conf" /etc/xdg/coresec/effects.conf; do
+    [[ -r "$f" ]] || continue
+    v=$(sed -n -e 's/^[[:space:]]*terminal_typing[[:space:]]*=[[:space:]]*//p' -e 's/^[[:space:]]*typing[[:space:]]*=[[:space:]]*//p' "$f" | tail -n 1 | tr -d '[:space:]')
+    if [[ "$v" == "true" || "$v" == "false" ]]; then
+      [[ "$v" == "true" ]] && return 0 || return 1
+    fi
+  done
+  return 0
+}
+
+# _cs_type <ansi-color> <text> [delay-seconds]
+_cs_type() {
+  local color="$1" text="$2" delay="${3:-0.0015}"
+  if [[ "$CORESEC_TYPING" != "1" || ! -t 1 ]]; then
+    printf '%s%s%s\n' "$color" "$text" "${CS_RST}"
+    return 0
+  fi
+  printf '%s' "$color"
+  local i n=${#text}
+  for ((i = 0; i < n; i++)); do
+    printf '%s' "${text:i:1}"
+    sleep "$delay" 2>/dev/null || true
+  done
+  printf '%s\n' "${CS_RST}"
+}
+
+# _cs_plain <text> [delay-seconds]  (type text with dim style)
+_cs_plain() {
+  local text="$1" delay="${2:-0.001}"
+  if [[ "$CORESEC_TYPING" != "1" || ! -t 1 ]]; then
+    printf '%s\n' "$text"
+    return 0
+  fi
+  local i n=${#text}
+  for ((i = 0; i < n; i++)); do
+    printf '%s' "${text:i:1}"
+    sleep "$delay" 2>/dev/null || true
+  done
+  printf '\n'
+}
+
+# _cs_kv <label> <label-color> <description> [delay]
+_cs_kv() {
+  local label="$1" color="$2" desc="$3" delay="${4:-0.0008}"
+  if [[ "$CORESEC_TYPING" != "1" || ! -t 1 ]]; then
+    printf '  %s%-18s%s %s\n' "$color" "$label" "${CS_RST}" "$desc"
+    return 0
+  fi
+  printf '  %s%s%s ' "$color" "$label" "${CS_RST}"
+  local i n=${#desc}
+  for ((i = 0; i < n; i++)); do
+    printf '%s' "${desc:i:1}"
+    sleep "$delay" 2>/dev/null || true
+  done
+  printf '\n'
+}
+
+CORESEC_TYPING=0
+SHOW_LOGO=1
+for arg in "$@"; do
+  case "$arg" in
+    --fast|--no-animation) CORESEC_NO_ANIM=1 ;;
+    --no-logo) SHOW_LOGO=0 ;;
+    --quiet) exit 0 ;;
+  esac
+done
+if [[ -z "${CORESEC_NO_ANIM:-}" ]] && _coresec_typing_enabled; then CORESEC_TYPING=1; fi
+[[ -t 1 && -z "${NO_COLOR:-}" ]] || CORESEC_TYPING=0
+
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  CS_RST=$'\033[0m'; CS_PURPLE=$'\033[38;2;139;92;246m'; CS_VIOLET=$'\033[38;2;192;132;252m'
+  CS_GREEN=$'\033[38;2;57;255;20m'; CS_DIM=$'\033[2m'; CS_BOLD=$'\033[1m'; CS_LABEL=$'\033[1;38;2;185;167;255m'
+else
+  CS_RST=''; CS_PURPLE=''; CS_VIOLET=''; CS_GREEN=''; CS_DIM=''; CS_BOLD=''; CS_LABEL=''
+fi
+
+if [[ "$SHOW_LOGO" == "1" && -t 1 ]]; then
+  for f in /etc/coresec/shell/coresec-logo.ansi /etc/coresec/branding/coresec-logo.ansi /usr/share/coresec/branding/coresec-logo.ansi; do
+    if [[ -r "$f" ]]; then cat "$f"; break; fi
+  done
+fi
+
+printf '\n'
+_cs_plain "  CORESEC LINUX  ·  Protecting What Matters." 0.002
+_cs_plain "  Arch Linux base  ·  KDE Plasma 6  ·  Version 1.0 \"Aurora\"" 0.001
+printf '\n'
+_cs_type "$CS_BOLD" "  Welcome to CoreSec Linux." 0.006
+printf '\n'
+_cs_kv "Command Center"   "$CS_PURPLE" "coresec-launcher   (or click the CoreSec emblem in the top panel)"
+_cs_kv "System overview"  "$CS_PURPLE" "coresec-info"
+_cs_kv "Appearance"       "$CS_PURPLE" "coresec-theme      — wallpapers, colour schemes, dynamic wallpapers"
+_cs_kv "Visual effects"   "$CS_PURPLE" "coresec-effects    — Cinematic, Balanced or Performance profile"
+_cs_kv "Updates"          "$CS_PURPLE" "coresec-update     — real pacman updates from Arch repositories"
+_cs_kv "Monitors"         "$CS_PURPLE" "coresec-monitor  ·  coresec-network"
+printf '\n'
+_cs_plain "  Type coresec-help for aliases and tools.  Super opens application search." 0.001
+printf '\n'

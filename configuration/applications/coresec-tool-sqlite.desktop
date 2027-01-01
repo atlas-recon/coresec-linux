@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=SQLite
+GenericName=SQLite
+Comment=Embedded SQL database engine and sqlite3 shell
+Exec=zsh -c "sqlite3 --version; echo; echo Tip: sqlite3 mydatabase.db; exec zsh"
+Icon=server-database
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=sqlite;sqlite3;database;sql;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=sqlite;sqlite3;database;sql;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=sqlite

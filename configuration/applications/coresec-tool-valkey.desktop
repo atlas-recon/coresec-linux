@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Valkey (Redis-compatible)
+GenericName=Valkey (Redis-compatible)
+Comment=In-memory data store, drop-in Redis-compatible (valkey-server / valkey-cli)
+Exec=zsh -c "valkey-cli --version; valkey-server --version; echo; echo Service: sudo systemctl enable --now valkey; exec zsh"
+Icon=server-database
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=valkey;redis;cache;key-value;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=valkey;redis;cache;key-value;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=valkey

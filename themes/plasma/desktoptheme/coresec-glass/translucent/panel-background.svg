@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Transparent liquid-glass panel with blur-mask geometry for Plasma. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="56" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.141"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.031"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.094"/>
+    </linearGradient>
+  </defs>
+  <rect id="hint-tile-center" x="28" y="32" width="1" height="1" style="fill:#ff6600"/>
+  <rect id="hint-top-margin" x="28" y="18" width="1" height="1" style="fill:#ff00ff"/>
+  <rect id="hint-bottom-margin" x="28" y="46" width="1" height="1" style="fill:#ff00ff"/>
+  <rect id="hint-left-margin" x="18" y="32" width="1" height="1" style="fill:#ff00ff"/>
+  <rect id="hint-right-margin" x="38" y="32" width="1" height="1" style="fill:#ff00ff"/>
+  <rect id="hint-top-inset" x="28" y="1" width="1" height="1" style="fill:#00ff00"/>
+  <rect id="hint-bottom-inset" x="28" y="63" width="1" height="1" style="fill:#00ff00"/>
+  <rect id="hint-left-inset" x="1" y="32" width="1" height="1" style="fill:#00ff00"/>
+  <rect id="hint-right-inset" x="55" y="32" width="1" height="1" style="fill:#00ff00"/>
+  <path id="topleft" d="M 18,1.2 C 8.0,1.2 1.2,8.0 1.2,18 L 18,18 L 18,1.2 Z" style="fill:url(#glass)"/>
+  <rect id="top" x="18" y="1.2" width="20" height="16.8" style="fill:url(#glass)"/>
+  <path id="topright" d="M 38,1.2 C 48.0,1.2 54.8,8.0 54.8,18 L 38,18 L 38,1.2 Z" style="fill:url(#glass)"/>
+  <rect id="left" x="1.2" y="18" width="16.8" height="28" style="fill:url(#glass)"/>
+  <rect id="center" x="18" y="18" width="20" height="28" style="fill:url(#glass)"/>
+  <rect id="right" x="38" y="18" width="16.8" height="28" style="fill:url(#glass)"/>
+  <path id="bottomleft" d="M 1.2,46 C 1.2,56.0 8.0,62.8 18,62.8 L 18,46 L 1.2,46 Z" style="fill:url(#glass)"/>
+  <rect id="bottom" x="18" y="46" width="20" height="16.8" style="fill:url(#glass)"/>
+  <path id="bottomright" d="M 54.8,46 C 54.8,56.0 48.0,62.8 38,62.8 L 38,46 L 54.8,46 Z" style="fill:url(#glass)"/>
+  <g fill="#ffffff">
+    <path id="mask-topleft" d="M 90,1 C 80,1 73,8 73,18 L 90,18 Z"/>
+    <rect id="mask-top" x="90" y="1" width="20" height="17"/>
+    <path id="mask-topright" d="M 110,1 C 120,1 127,8 127,18 L 110,18 Z"/>
+    <rect id="mask-left" x="73" y="18" width="17" height="28"/>
+    <rect id="mask-center" x="90" y="18" width="20" height="28"/>
+    <rect id="mask-right" x="110" y="18" width="17" height="28"/>
+    <path id="mask-bottomleft" d="M 73,46 C 73,56 80,63 90,63 L 90,46 Z"/>
+    <rect id="mask-bottom" x="90" y="46" width="20" height="17"/>
+    <path id="mask-bottomright" d="M 127,46 C 127,56 120,63 110,63 L 110,46 Z"/>
+  </g>
+</svg>

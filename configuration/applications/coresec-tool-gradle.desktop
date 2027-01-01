@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Gradle
+GenericName=Gradle
+Comment=Build automation for JVM, Android and Kotlin projects
+Exec=zsh -c "gradle --version 2>&1; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=gradle;build;android;java;kotlin;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=gradle;build;android;java;kotlin;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=gradle

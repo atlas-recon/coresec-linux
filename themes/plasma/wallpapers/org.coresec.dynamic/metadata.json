@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "os@coresec.example",
+                "Name": "CoreSec Solutions"
+            }
+        ],
+        "Description": "CoreSec living wallpaper — floating letters, glowing aurora and purple/green particles layered over the original CoreSec artwork.",
+        "EnabledByDefault": true,
+        "Id": "org.coresec.dynamic",
+        "License": "MIT",
+        "Name": "CoreSec Dynamic",
+        "Name[en_GB]": "CoreSec Dynamic",
+        "Version": "1.0"
+    },
+    "Keywords": "",
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

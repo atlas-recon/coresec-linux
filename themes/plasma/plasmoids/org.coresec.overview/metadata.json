@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "os@coresec.example",
+                "Name": "CoreSec Solutions"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "CoreSec Linux right-side widgets: large clock, weather, CPU, RAM, disk, live performance graph and media player, all driven by real system data.",
+        "EnabledByDefault": true,
+        "Icon": "coresec-monitor",
+        "Id": "org.coresec.overview",
+        "License": "MIT",
+        "Name": "CoreSec Desktop Widgets",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

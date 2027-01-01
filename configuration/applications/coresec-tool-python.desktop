@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Python
+GenericName=Python
+Comment=Python 3 with pip, virtualenv and security libraries
+Exec=zsh -c "python3 --version; pip --version 2>&1; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=python;python3;pip;venv;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=python;python3;pip;venv;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=python

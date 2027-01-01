@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OpenJDK
+GenericName=OpenJDK
+Comment=Java Development Kit — java, javac and runtime tools
+Exec=zsh -c "java -version 2>&1; javac -version 2>&1; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=java;jdk;javac;openjdk;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=java;jdk;javac;openjdk;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=jdk

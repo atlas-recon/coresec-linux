@@ -1,0 +1,21 @@
+# Build artifacts and disk images
+/build/
+*.iso
+*.iso.sha256
+*.sfs
+*.pkg.tar.*
+*.qcow2
+*.img
+
+# Runtime output and Python caches
+*.log
+__pycache__/
+*.py[cod]
+
+# Local secrets and signing material
+.env
+.env.*
+!.env.example
+.gnupg/
+*private*.asc
+*signing-key*

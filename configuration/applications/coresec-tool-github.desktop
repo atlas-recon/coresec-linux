@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=GitHub CLI
+GenericName=GitHub CLI
+Comment=Work with GitHub repositories, issues and pull requests from the terminal
+Exec=zsh -c "gh --version; echo; gh --help | head -30; echo; echo Sign in with: gh auth login; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=github;gh;git;pull request;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=github;gh;git;pull request;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=github

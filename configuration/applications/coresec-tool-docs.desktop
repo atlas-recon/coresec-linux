@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Documentation
+GenericName=CoreSec Documentation
+Comment=CoreSec Linux handbook, tool guides and recovery notes
+Exec=xdg-open /usr/share/doc/coresec-os/html/index.html
+Icon=help-contents
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=docs;documentation;manual;help;guide;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=docs;documentation;manual;help;guide;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=docs

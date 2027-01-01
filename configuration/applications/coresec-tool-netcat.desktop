@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Netcat
+GenericName=Netcat
+Comment=TCP/UDP swiss-army knife — banners, port checks, transfers, listeners
+Exec=zsh -c "nc -h 2>&1 | head -40; echo; echo Tip: nc -nv <host> 80; echo Tip: nc -lvnp 4444; exec zsh"
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=netcat;nc;tcp;udp;listener;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=netcat;nc;tcp;udp;listener;
+X-CoreSec-Tool=true
+X-CoreSec-Category=network-analysis
+X-CoreSec-Package=netcat

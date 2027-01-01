@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Node.js
+GenericName=Node.js
+Comment=Node.js runtime with npm for JavaScript and Next.js/React
+Exec=zsh -c "node --version; npm --version; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=node;nodejs;npm;javascript;nextjs;react;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=node;nodejs;npm;javascript;nextjs;react;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=node

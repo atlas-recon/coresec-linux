@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Glass
+Comment=CoreSec liquid-glass overlay (windowed) on first login
+Exec=/usr/local/bin/coresec-glass --windowed
+Icon=coresec-glass
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-GNOME-Autostart-enabled=true

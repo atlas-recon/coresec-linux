@@ -1,0 +1,3 @@
+# CoreSec Linux — system zsh configuration
+[ -r /etc/coresec/shell/coresec-env.sh ] && source /etc/coresec/shell/coresec-env.sh
+[ -r /etc/coresec/shell/coresec.zsh ] && source /etc/coresec/shell/coresec.zsh

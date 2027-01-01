@@ -1,0 +1,3 @@
+#!/bin/sh
+# CoreSec Linux application wrapper
+exec /usr/bin/python3 /usr/share/coresec/applications/launcher/coresec_launcher.py "$@"

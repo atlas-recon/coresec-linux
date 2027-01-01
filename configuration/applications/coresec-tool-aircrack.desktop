@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Aircrack-ng
+GenericName=Aircrack-ng
+Comment=Wireless network auditing suite — monitoring, capture, analysis
+Exec=zsh -c "aircrack-ng --help 2>&1 | head -40; echo; echo Suite: airmon-ng, airodump-ng, aireplay-ng, aircrack-ng; exec zsh"
+Icon=network-wireless
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=aircrack;wifi;wireless;wpa;capture;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=aircrack;wifi;wireless;wpa;capture;
+X-CoreSec-Tool=true
+X-CoreSec-Category=wireless
+X-CoreSec-Package=aircrack

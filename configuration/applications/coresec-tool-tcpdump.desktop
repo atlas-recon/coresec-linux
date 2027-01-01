@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=tcpdump
+GenericName=tcpdump
+Comment=Command-line packet capture and analysis
+Exec=zsh -c "tcpdump --help 2>&1 | head -40; echo; echo Tip: sudo tcpdump -i any -nn -c 50; exec zsh"
+Icon=network-wired
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=tcpdump;packet;capture;sniff;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=tcpdump;packet;capture;sniff;
+X-CoreSec-Tool=true
+X-CoreSec-Category=network-analysis
+X-CoreSec-Package=tcpdump

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Scapy
+GenericName=Scapy
+Comment=Python packet crafting and manipulation library
+Exec=zsh -c "python3 -c 'import scapy; print(\"Scapy\", scapy.__version__)' 2>/dev/null || echo Scapy; echo; echo Tip: sudo python3 -c 'from scapy.all import *; sr1(IP(dst=\"example.com\")/ICMP())'; exec zsh"
+Icon=network-wired
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=scapy;packet;python;craft;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=scapy;packet;python;craft;
+X-CoreSec-Tool=true
+X-CoreSec-Category=network-analysis
+X-CoreSec-Package=scapy

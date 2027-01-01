@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Archive Manager
+GenericName=Archive Manager
+Comment=Create and extract ZIP, RAR, 7z, TAR and more (Ark)
+Exec=ark
+Icon=ark
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=archive;zip;rar;7z;tar;extract;compress;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=archive;zip;rar;7z;tar;extract;compress;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=archive

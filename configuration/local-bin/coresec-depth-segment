@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""CoreSec lock-screen depth segmentation helper.
+
+Builds the foreground cut-out layer (and its mask) used by the CoreSec lock
+screen for the parallax depth effect. Works on any user-supplied wallpaper:
+
+  coresec-depth-segment INPUT OUT_FG.png OUT_MASK.png [--rect x0,y0,x1,y1] [--mask MASK.png]
+
+* Default mode: OpenCV GrabCut with a heuristic rectangle covering the lower
+  centre of the frame (where a seated/standing subject normally is). GrabCut
+  refines the boundary using colour statistics; edges are feathered so the
+  foreground composites cleanly over the background.
+* Manual mode (--mask): the supplied greyscale mask is used directly (white =
+  foreground) — the reliable fallback for any image where auto-segmentation is
+  imperfect. Out_fg is the input image with the mask applied as alpha.
+
+Exit codes: 0 success, 1 failure (message on stderr).
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+
+def load_cv():
+    try:
+        import cv2  # type: ignore
+        import numpy as np  # type: ignore
+
+        return cv2, np
+    except Exception as exc:  # pragma: no cover
+        print(f"coresec-depth-segment: OpenCV/numpy unavailable: {exc}", file=sys.stderr)
+        return None, None
+
+
+def feather(cv2, np, mask, sigma: float = 2.2):
+    return cv2.GaussianBlur(mask, (0, 0), sigmaX=sigma, sigmaY=sigma)
+
+
+def from_manual_mask(cv2, np, image, mask):
+    h, w = image.shape[:2]
+    if mask.ndim == 3:
+        mask = cv2.cvtColor(mask, cv2.COLOR_BGR2GRAY)
+    if mask.shape[:2] != (h, w):
+        mask = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
+    binary = (mask > 127).astype(np.uint8) * 255
+    # keep the dominant region(s), drop specks
+    kernel = np.ones((3, 3), np.uint8)
+    binary = cv2.morphologyEx(binary, cv2.MORPH_OPEN, kernel)
+    binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel, iterations=2)
+    alpha = feather(cv2, np, binary)
+    rgba = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
+    rgba[:, :, 3] = alpha
+    return rgba, binary
+
+
+def grabcut(cv2, np, image, rect):
+    h, w = image.shape[:2]
+    scale = 1.0
+    work = image
+    if max(w, h) > 1280:
+        scale = 1280.0 / max(w, h)
+        work = cv2.resize(image, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    wh, ww = work.shape[:2]
+    x0, y0, x1, y1 = rect
+    rx = max(1, min(ww - 2, int(x0 * ww)))
+    ry = max(1, min(wh - 2, int(y0 * wh)))
+    rw = max(2, min(ww - rx - 1, int((x1 - x0) * ww)))
+    rh = max(2, min(wh - ry - 1, int((y1 - y0) * wh)))
+
+    mask = np.zeros((wh, ww), np.uint8)
+    bgd = np.zeros((1, 65), np.float64)
+    fgd = np.zeros((1, 65), np.float64)
+    try:
+        cv2.grabCut(work, mask, (rx, ry, rw, rh), bgd, fgd, 5, cv2.GC_INIT_WITH_RECT)
+    except Exception as exc:
+        return None, None, f"grabcut failed: {exc}"
+    fg = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    kernel = np.ones((5, 5), np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, kernel)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, kernel, iterations=2)
+    if fg.shape[:2] != (h, w):
+        fg = cv2.resize(fg, (w, h), interpolation=cv2.INTER_LINEAR)
+    alpha = feather(cv2, np, fg)
+    rgba = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
+    rgba[:, :, 3] = alpha
+    return rgba, fg, None
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="coresec-depth-segment")
+    ap.add_argument("input")
+    ap.add_argument("out_fg")
+    ap.add_argument("out_mask")
+    ap.add_argument("--rect", default="0.04,0.30,0.96,0.985",
+                    help="heuristic foreground rectangle x0,y0,x1,y1 as fractions of the image")
+    ap.add_argument("--mask", default="", help="manual greyscale mask (white = foreground)")
+    args = ap.parse_args()
+
+    cv2, np = load_cv()
+    if cv2 is None:
+        return 1
+    image = cv2.imread(args.input, cv2.IMREAD_COLOR)
+    if image is None:
+        print(f"coresec-depth-segment: cannot read {args.input}", file=sys.stderr)
+        return 1
+
+    if args.mask:
+        mask = cv2.imread(args.mask, cv2.IMREAD_GRAYSCALE)
+        if mask is None:
+            print(f"coresec-depth-segment: cannot read mask {args.mask}", file=sys.stderr)
+            return 1
+        rgba, binary = from_manual_mask(cv2, np, image, mask)
+        note = "manual mask"
+    else:
+        try:
+            rect = tuple(float(v) for v in args.rect.split(","))
+            if len(rect) != 4:
+                raise ValueError
+        except ValueError:
+            print("coresec-depth-segment: --rect needs x0,y0,x1,y1", file=sys.stderr)
+            return 1
+        rgba, binary, err = grabcut(cv2, np, image, rect)  # type: ignore[arg-type]
+        if err or rgba is None:
+            print(f"coresec-depth-segment: {err or 'segmentation failed'}", file=sys.stderr)
+            return 1
+        note = "grabcut"
+
+    coverage = float((binary > 127).mean()) if binary is not None else 0.0
+    if coverage < 0.01 or coverage > 0.92:
+        print(f"coresec-depth-segment: implausible foreground coverage {coverage:.1%}; try --mask", file=sys.stderr)
+        return 1
+    if not cv2.imwrite(args.out_fg, rgba):
+        print(f"coresec-depth-segment: cannot write {args.out_fg}", file=sys.stderr)
+        return 1
+    cv2.imwrite(args.out_mask, binary)
+    print(f"ok {note} coverage={coverage:.3f} size={image.shape[1]}x{image.shape[0]}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

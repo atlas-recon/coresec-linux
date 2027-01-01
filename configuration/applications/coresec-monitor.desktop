@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec System Monitor
+GenericName=Live CPU
+Comment=Live CPU, memory, disk, network and process monitor
+Exec=coresec-monitor
+TryExec=coresec-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=system monitor;cpu;ram;memory;processes;usage;resources;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=system monitor;cpu;ram;memory;processes;usage;resources;
+X-CoreSec-App=true
+X-CoreSec-Category=utilities

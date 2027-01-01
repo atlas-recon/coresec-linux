@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "CoreSec Solutions"
+            }
+        ],
+        "Description": "CoreSec Linux liquid-glass desktop: floating top bar (brand, navigation, clock capsule, status capsule) and a floating dock with a compact round CoreSec pill, pinned security and development tools.",
+        "Id": "org.coresec.aurora.desktop",
+        "License": "MIT",
+        "Name": "CoreSec Glass Desktop",
+        "Version": "1.0"
+    },
+    "X-Plasma-ContainmentCategories": [
+        "panel"
+    ],
+    "X-Plasma-Shell": "plasmashell"
+}

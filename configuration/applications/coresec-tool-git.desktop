@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Git
+GenericName=Git
+Comment=Distributed version control system
+Exec=zsh -c "git --version; echo; git --help | head -30; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=git;vcs;version control;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=git;vcs;version control;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=git

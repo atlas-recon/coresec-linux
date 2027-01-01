@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Android Platform Tools
+GenericName=Android Platform Tools
+Comment=adb and fastboot for Android devices
+Exec=zsh -c "adb --version 2>&1 | head -2; fastboot --version 2>&1 | head -2; echo; echo Tip: adb devices; exec zsh"
+Icon=phone
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=adb;fastboot;android;device;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=adb;fastboot;android;device;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=android

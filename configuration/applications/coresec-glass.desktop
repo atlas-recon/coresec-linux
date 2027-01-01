@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Glass
+GenericName=Liquid-glass desktop overlay
+Comment=Open the CoreSec liquid-glass shell (fullscreen)
+Exec=/usr/local/bin/coresec-glass
+TryExec=/usr/local/bin/coresec-glass
+Icon=preferences-desktop-display
+Terminal=false
+Categories=Settings;Desktop;
+StartupNotify=true
+X-CoreSec-App=true

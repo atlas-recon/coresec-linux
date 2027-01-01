@@ -1,0 +1,4 @@
+# CoreSec Linux — allow desktop users in wheel to customize the CoreSec lock screen
+# (wallpaper, depth layer, mask). The helper only validates/copies image files into
+# /var/lib/coresec/lockscreen and writes settings.json; it accepts no shell input.
+%wheel ALL=(root) NOPASSWD: /usr/local/bin/coresec-lockscreen-apply

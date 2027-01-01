@@ -1,0 +1,2 @@
+# CoreSec Linux — zsh environment (login shells too)
+[ -r /etc/coresec/shell/coresec-env.sh ] && source /etc/coresec/shell/coresec-env.sh

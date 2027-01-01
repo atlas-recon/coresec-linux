@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "os@coresec.example",
+                "Name": "CoreSec Solutions"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "CoreSec Linux top-bar status capsule: Wi-Fi, Bluetooth, Audio, Battery, Notifications and session controls, driven by real system state.",
+        "EnabledByDefault": true,
+        "Icon": "network-wireless",
+        "Id": "org.coresec.session",
+        "License": "MIT",
+        "Name": "CoreSec Status Capsule",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

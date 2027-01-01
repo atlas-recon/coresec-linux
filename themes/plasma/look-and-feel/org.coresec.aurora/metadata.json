@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "CoreSec Solutions",
+                "Email": "os@coresec.example"
+            }
+        ],
+        "Category": "",
+        "Description": "The CoreSec Linux desktop: neutral liquid-glass palette, CoreSec icons and cursor, CoreSec splash, floating glass panels, compact dock pill and the CoreSec Landscape wallpaper.",
+        "Id": "org.coresec.aurora",
+        "License": "MIT",
+        "Name": "CoreSec Glass",
+        "Name[en_GB]": "CoreSec Glass",
+        "Version": "1.0"
+    },
+    "X-Plasma-ContainmentLayout-Exportable": true
+}

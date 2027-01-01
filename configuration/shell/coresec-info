@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# coresec-info — CoreSec Linux system overview and branding
+# Real values read from the running kernel, /proc, /etc/os-release and pacman.
+set -u
+
+mode="full"
+for arg in "$@"; do
+  case "$arg" in
+    --short) mode="short" ;;
+    --no-color) NO_COLOR=1 ;;
+    --help|-h)
+      cat <<'EOF'
+coresec-info — show CoreSec Linux, kernel, desktop and hardware information
+
+Usage:
+  coresec-info            Full branded overview with the CoreSec logo
+  coresec-info --short    One-line summary
+  coresec-info --no-color Plain output (also honours NO_COLOR=1)
+
+All values are read live from the running system. No data is simulated.
+EOF
+      exit 0 ;;
+  esac
+done
+
+C_RESET=''; C_PURPLE=''; C_GREEN=''; C_VIOLET=''; C_DIM=''; C_BOLD=''; C_WHITE=''; C_LABEL=''
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  C_RESET=$'\033[0m'; C_PURPLE=$'\033[38;2;139;92;246m'; C_GREEN=$'\033[38;2;57;255;20m'
+  C_VIOLET=$'\033[38;2;192;132;252m'; C_DIM=$'\033[2m'; C_BOLD=$'\033[1m'; C_WHITE=$'\033[38;2;245;243;255m'
+  C_LABEL=$'\033[38;2;165;148;240m'
+fi
+
+if [[ -r /etc/os-release ]]; then
+  # shellcheck disable=SC1091
+  source /etc/os-release
+fi
+OS_NAME="${PRETTY_NAME:-CoreSec Linux}"
+KERNEL="$(uname -r)"
+ARCH="$(uname -m)"
+HOSTNAME_S="$(uname -n)"
+BUILD_ID="${BUILD_ID:-unknown}"
+
+if [[ -d /run/archiso || -e /etc/coresec/live ]]; then
+  EDITION="Live medium (RAM + overlayfs)"
+else
+  EDITION="Installed system"
+fi
+
+if [[ "$mode" == "short" ]]; then
+  printf 'CoreSec Linux %s · %s %s · %s\n' "${VERSION_ID:-1.0} ${VERSION_CODENAME:-}" "$KERNEL" "$ARCH" "$EDITION"
+  exit 0
+fi
+
+# ---- gather real system information ----------------------------------------
+KERNEL_SHORT="$(printf '%s' "$KERNEL" | cut -c1-44)"
+UPTIME="$(uptime -p 2>/dev/null | sed 's/^up //')"; [[ -n "$UPTIME" ]] || UPTIME="unknown"
+
+DESKTOP="Text console"
+if command -v pacman >/dev/null 2>&1 && pacman -Q plasma-desktop >/dev/null 2>&1; then
+  PLASMA_VER="$(pacman -Q plasma-desktop 2>/dev/null | awk '{print $2}')"
+  DESKTOP="KDE Plasma ${PLASMA_VER%%-*}"
+fi
+SESSION_TYPE="${XDG_SESSION_TYPE:-tty}"
+if [[ -n "${WAYLAND_DISPLAY:-}" || "$SESSION_TYPE" == "wayland" ]]; then
+  SESSION_LABEL="Wayland"
+elif [[ "$SESSION_TYPE" == "x11" ]]; then
+  SESSION_LABEL="X11"
+elif [[ -n "${DISPLAY:-}" ]]; then
+  SESSION_LABEL="X11"
+else
+  SESSION_LABEL="TTY"
+fi
+WM="none"
+if pgrep -x kwin_wayland >/dev/null 2>&1 || pgrep -x kwin_x11 >/dev/null 2>&1 || pgrep -x kwin >/dev/null 2>&1; then
+  WM="KWin (${SESSION_LABEL})"
+elif [[ -n "${DISPLAY:-}" && "$SESSION_LABEL" == "X11" ]]; then
+  WM="${XDG_CURRENT_DESKTOP:-desktop}"
+fi
+if [[ -n "${KONSOLE_VERSION:-}" ]]; then
+  TERMINAL="Konsole ${KONSOLE_VERSION}"
+elif [[ -n "${TERM_PROGRAM:-}" ]]; then
+  TERMINAL="${TERM_PROGRAM}"
+else
+  TERMINAL="${TERM:-unknown}"
+fi
+SHELL_NAME="$(basename "${SHELL:-bash}")"
+PKG_COUNT="$(pacman -Q 2>/dev/null | wc -l | tr -d ' ')"
+
+CPU_MODEL="$(awk -F': ' '/^model name/{print $2; exit}' /proc/cpuinfo 2>/dev/null)"
+[[ -n "$CPU_MODEL" ]] || CPU_MODEL="$(uname -p)"
+# compact CPU vendor-ish strings for display
+CPU_SHORT="$(printf '%s' "$CPU_MODEL" | sed -E 's/\(R\)|\(TM\)|CPU @ [0-9.]+GHz//g; s/  +/ /g; s/ +$//')"
+CORES="$(nproc 2>/dev/null || echo '?')"
+
+MEM_LINE="$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{if(t>0){u=t-a; printf "%.2f GiB / %.2f GiB (%.0f%%)", u/1048576, t/1048576, (u/t)*100} else print "unavailable"}' /proc/meminfo)"
+DISK_LINE="$(df -h / 2>/dev/null | awk 'NR==2{printf "%s / %s used (%s)", $3, $2, $5}')"
+[[ -n "$DISK_LINE" ]] || DISK_LINE="unavailable"
+
+GPU="unavailable"
+if command -v lspci >/dev/null 2>&1; then
+  GPU="$(lspci 2>/dev/null | awk -F': ' '/VGA compatible controller|3D controller|Display controller/{print $2; exit}')"
+  [[ -n "$GPU" ]] || GPU="not detected"
+fi
+
+IFACE="$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}')"
+if [[ -n "$IFACE" ]]; then
+  IPADDR="$(ip -4 -o addr show dev "$IFACE" scope global 2>/dev/null | awk '{print $4; exit}')"
+  NETWORK="${IFACE} · ${IPADDR:-no address}"
+else
+  NETWORK="not connected"
+fi
+
+BATTERY_INFO=""
+if command -v upower >/dev/null 2>&1; then
+  BAT_PATH="$(upower -e 2>/dev/null | grep -m1 'BAT' || true)"
+  if [[ -n "$BAT_PATH" ]]; then
+    BAT_PCT="$(upower -i "$BAT_PATH" 2>/dev/null | awk '/percentage:/{print $2; exit}')"
+    [[ -n "$BAT_PCT" ]] && BATTERY_INFO="$BAT_PCT"
+  fi
+fi
+
+# ---- output ----------------------------------------------------------------
+LOGO_FILE=""
+for f in /etc/coresec/shell/coresec-logo.ansi /etc/coresec/branding/coresec-logo.ansi /usr/share/coresec/branding/coresec-logo.ansi; do
+  [[ -r "$f" ]] && LOGO_FILE="$f" && break
+done
+if [[ -n "$LOGO_FILE" && -t 1 ]]; then
+  cat "$LOGO_FILE"
+fi
+
+printf '\n'
+printf '  %s%sCORESEC LINUX%s  %s·%s  %sProtecting What Matters.%s\n' "$C_BOLD" "$C_WHITE" "$C_RESET" "$C_DIM" "$C_RESET" "$C_GREEN" "$C_RESET"
+printf '  %sVersion %s  ·  Arch Linux base  ·  %s%s\n\n' "$C_DIM" "${VERSION_ID:-1.0} \"${VERSION_CODENAME:-}\"" "$EDITION" "$C_RESET"
+printf '  %s──────────────────────────────────────────────────────────────%s\n' "$C_DIM" "$C_RESET"
+
+row() {
+  local label="$1" value="$2"
+  printf '  %s%-12s%s %s%s%s\n' "$C_LABEL" "$label" "$C_RESET" "$C_WHITE" "$value" "$C_RESET"
+}
+row "OS"        "$OS_NAME  ${C_DIM}(${EDITION})${C_RESET}"
+row "Kernel"    "$KERNEL_SHORT  ${C_DIM}${ARCH}${C_RESET}"
+row "Uptime"    "$UPTIME"
+row "Desktop"   "${DESKTOP}  ${C_DIM}· ${SESSION_LABEL}${C_RESET}"
+row "Window mgr" "$WM"
+row "Terminal"  "$TERMINAL  ${C_DIM}(${SHELL_NAME})${C_RESET}"
+row "Packages"  "${PKG_COUNT}  ${C_DIM}(pacman)${C_RESET}"
+row "CPU"       "${CPU_SHORT}  ${C_DIM}(${CORES} threads)${C_RESET}"
+row "Memory"    "$MEM_LINE"
+row "Disk /"    "$DISK_LINE"
+row "GPU"       "$GPU"
+row "Network"   "$NETWORK"
+[[ -n "$BATTERY_INFO" ]] && row "Battery" "$BATTERY_INFO"
+row "Hostname"  "$HOSTNAME_S"
+row "User"      "${USER:-$(id -un)}@${HOSTNAME_S}"
+row "Build"     "${BUILD_ID}  ${C_DIM}·  CoreSec Solutions${C_RESET}"
+printf '  %s──────────────────────────────────────────────────────────────%s\n' "$C_DIM" "$C_RESET"
+printf '  %sSecurity is real: standard Arch repositories, Polkit and sudo.%s\n' "$C_DIM" "$C_RESET"

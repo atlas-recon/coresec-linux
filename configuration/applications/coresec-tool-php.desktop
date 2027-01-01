@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=PHP
+GenericName=PHP
+Comment=PHP interpreter and web scripting runtime
+Exec=zsh -c "php --version | head -2; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=php;web;scripting;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=php;web;scripting;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=php

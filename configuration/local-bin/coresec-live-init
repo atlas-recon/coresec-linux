@@ -1,0 +1,93 @@
+#!/bin/bash
+# CoreSec Linux live environment initialisation (oneshot; ordered before display-manager).
+# Only acts when the live marker exists; the disk installer removes the marker.
+set -u
+if [ ! -e /etc/coresec/live ]; then
+    exit 0
+fi
+
+LIVE_USER="${CORESEC_LIVE_USER:-coresec}"
+LIVE_PASS="${CORESEC_LIVE_PASS:-coresec}"
+HOME_DIR="/home/${LIVE_USER}"
+
+# The boot medium is read-only squashfs + overlayfs; make sure user/group tools
+# have a writable /etc even if an earlier step left it in an odd state.
+for g in wheel audio video optical storage network power input render users bluetooth; do
+    getent group "$g" >/dev/null 2>&1 || groupadd "$g" 2>/dev/null || true
+done
+if ! getent group sddm >/dev/null 2>&1; then
+    groupadd -r sddm 2>/dev/null || true
+fi
+if ! id sddm >/dev/null 2>&1; then
+    useradd -r -g sddm -d /var/lib/sddm -s /usr/bin/nologin -c "SDDM Greeter Account" sddm 2>/dev/null || true
+fi
+install -d -m 0750 -o sddm -g sddm /var/lib/sddm 2>/dev/null || true
+install -d -m 0711 /run/sddm /var/lib/AccountsService/users /var/lib/AccountsService/icons 2>/dev/null || true
+
+if ! id "$LIVE_USER" >/dev/null 2>&1; then
+    if [ -d "$HOME_DIR" ]; then
+        useradd -M -d "$HOME_DIR" -u 1000 -s /bin/zsh -c "CoreSec Live User" \
+            -G wheel,audio,video,optical,storage,network,power,input,render,users "$LIVE_USER" 2>/dev/null || \
+        useradd -M -d "$HOME_DIR" -s /bin/zsh -c "CoreSec Live User" -G wheel "$LIVE_USER"
+    else
+        useradd -m -u 1000 -s /bin/zsh -c "CoreSec Live User" \
+            -G wheel,audio,video,optical,storage,network,power,input,render,users "$LIVE_USER" 2>/dev/null || \
+        useradd -m -s /bin/zsh -c "CoreSec Live User" -G wheel "$LIVE_USER"
+    fi
+fi
+# Known live credentials (the installer never copies them to an installed system).
+echo "${LIVE_USER}:${LIVE_PASS}" | chpasswd 2>/dev/null || true
+usermod -s /bin/zsh "$LIVE_USER" >/dev/null 2>&1 || true
+for g in wheel audio video optical storage network power input render users; do
+    getent group "$g" >/dev/null 2>&1 && usermod -aG "$g" "$LIVE_USER" >/dev/null 2>&1 || true
+done
+
+mkdir -p "$HOME_DIR" "$HOME_DIR/Desktop" "$HOME_DIR/Documents" "$HOME_DIR/Downloads" "$HOME_DIR/.config/coresec"
+# Seed missing dotfiles from /etc/skel without clobbering anything.
+if [ -d /etc/skel ]; then
+    cp -an /etc/skel/. "$HOME_DIR/" 2>/dev/null || true
+fi
+# Desktop shortcut for the installer.
+if [ -r /usr/share/applications/coresec-installer.desktop ]; then
+    cp -f /usr/share/applications/coresec-installer.desktop "$HOME_DIR/Desktop/Install-CoreSec-OS.desktop"
+    chmod 755 "$HOME_DIR/Desktop/Install-CoreSec-OS.desktop" 2>/dev/null || true
+fi
+# A fresh live session should never auto-lock, blank or auto-suspend; users can still lock manually.
+# Remove any obsolete Plasma 5 power profile so PowerDevil 6 cannot migrate it
+# (its old millisecond-to-second conversion is what caused instant suspend on live media).
+rm -f "$HOME_DIR/.config/powermanagementprofilesrc"
+cat > "$HOME_DIR/.config/kscreenlockerrc" <<'EOF'
+[Daemon]
+Autolock=false
+LockOnResume=false
+EOF
+cat > "$HOME_DIR/.config/powerdevilrc" <<'EOF'
+[AC][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+LockBeforeTurnOffDisplay=false
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[Battery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+LockBeforeTurnOffDisplay=false
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+EOF
+# Choose the safe visual profile before the display manager starts: virtual
+# machines and software-rendered GPUs get the static Performance profile so
+# Plasma never tries to run the animated wallpaper / blur / splash on llvmpipe.
+if command -v coresec-effects >/dev/null 2>&1; then
+    HOME="$HOME_DIR" XDG_CONFIG_HOME="$HOME_DIR/.config" coresec-effects --auto >/dev/null 2>&1 || true
+fi
+chown -R 1000:1000 "$HOME_DIR" 2>/dev/null || true
+hostnamectl set-hostname coresec-live 2>/dev/null || true
+# Leave a clear marker for diagnostics and for the Welcome app / installer.
+printf 'live user initialised %s\n' "$(date -u +%FT%TZ)" > /run/coresec-live-init.done 2>/dev/null || true
+exit 0

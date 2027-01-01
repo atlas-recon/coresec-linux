@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Home
+Comment=Open your home folder
+Exec=dolphin
+Icon=user-home
+Terminal=false
+Categories=Utility;FileManager;
+StartupNotify=true
+X-CoreSec-Shortcut=true

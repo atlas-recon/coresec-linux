@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=GIMP
+GenericName=GIMP
+Comment=Image editor
+Exec=gimp
+Icon=gimp
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=gimp;image;photo;editor;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=gimp;image;photo;editor;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=gimp

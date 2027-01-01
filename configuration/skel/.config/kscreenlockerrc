@@ -1,0 +1,8 @@
+[Daemon]
+Autolock=true
+LockOnResume=true
+AutolockTimeout=600
+LockOnLogout=true
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=/usr/share/backgrounds/coresec/coresec-landscape.jpg

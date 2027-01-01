@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""CoreSec lock-screen feed helper (runs once per desktop session via autostart).
+
+Publishes real system state for the CoreSec SDDM login / lock screen theme to
+/run/coresec/lockscreen/feed.json (world-readable, refreshed every 2 seconds):
+
+  * real OS notifications — captured live from the session D-Bus
+    (org.freedesktop.Notifications.Notify), last 6 kept for 30 minutes
+  * weather — from `coresec-weather` (live wttr.in lookup, cached 10 minutes)
+  * battery level / charging state — /sys/class/power_supply/BAT*
+  * Wi-Fi connection name — NetworkManager via nmcli
+
+Nothing here is hardcoded: if a source is unavailable the field is simply
+omitted and the lock screen shows a graceful placeholder.
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+OUT_DIR = "/run/coresec/lockscreen"
+OUT_FILE = os.path.join(OUT_DIR, "feed.json")
+MAX_NOTIFICATIONS = 6
+NOTIFICATION_TTL = 30 * 60  # seconds
+
+notifications: list[dict] = []
+_state = {"last_write": 0.0, "weather": None, "weather_ts": 0.0}
+
+
+# --------------------------------------------------------------------------- system sources
+def read_battery() -> tuple[int | None, bool]:
+    caps = sorted(glob.glob("/sys/class/power_supply/BAT*/capacity"))
+    if not caps:
+        return None, False
+    try:
+        with open(caps[0], "r", encoding="utf-8") as fh:
+            level = int(fh.read().strip())
+    except Exception:
+        return None, False
+    charging = False
+    try:
+        with open(caps[0].replace("capacity", "status"), "r", encoding="utf-8") as fh:
+            charging = fh.read().strip().lower() in ("charging", "full")
+    except Exception:
+        pass
+    return level, charging
+
+
+def read_wifi() -> tuple[bool, str]:
+    try:
+        r = subprocess.run(
+            ["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device", "status"],
+            capture_output=True, text=True, timeout=3,
+        )
+        for line in r.stdout.splitlines():
+            parts = line.split(":")
+            if len(parts) >= 3 and parts[0] == "wifi":
+                connected = parts[1] == "connected"
+                name = ":".join(parts[2:]).replace("\\:", ":").strip()
+                return connected, name
+    except Exception:
+        pass
+    return False, ""
+
+
+def read_weather() -> dict | None:
+    now = time.time()
+    if _state["weather"] is not None and now - _state["weather_ts"] < 600:
+        return _state["weather"]  # type: ignore[return-value]
+    weather = {"ok": False}
+    try:
+        r = subprocess.run(["coresec-weather"], capture_output=True, text=True, timeout=14)
+        parts = r.stdout.strip().split("|")
+        if len(parts) >= 7 and parts[0] == "ok":
+            weather = {
+                "ok": True, "temp": parts[1], "feels": parts[2], "desc": parts[3],
+                "humidity": parts[4], "wind": parts[5], "area": parts[6],
+            }
+    except Exception:
+        pass
+    _state["weather"] = weather
+    _state["weather_ts"] = now
+    return weather
+
+
+# --------------------------------------------------------------------------- notifications (D-Bus)
+def _on_notify(conn, sender, path, iface, signal_name, params):
+    try:
+        args = params.unpack()
+        # app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout
+        app_name = str(args[0] or "System")
+        replaces_id = int(args[1] or 0)
+        summary = str(args[3] or "")
+        body = str(args[4] or "")
+        if not summary and not body:
+            return
+        item = {
+            "app": app_name,
+            "summary": summary,
+            "body": body,
+            "time": datetime.now().strftime("%H:%M"),
+            "ts": time.time(),
+            "id": replaces_id,
+        }
+        if replaces_id:
+            notifications[:] = [n for n in notifications if n.get("id") != replaces_id]
+        notifications.append(item)
+        del notifications[:-MAX_NOTIFICATIONS]
+    except Exception:
+        pass
+
+
+def start_dbus_listener():
+    try:
+        from gi.repository import Gio, GLib  # type: ignore
+
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        bus.signal_subscribe(
+            "org.freedesktop.Notifications",
+            "org.freedesktop.Notifications",
+            "Notify",
+            "/org/freedesktop/Notifications",
+            None,
+            Gio.DBusSignalFlags.NONE,
+            _on_notify,
+        )
+        return bus, GLib
+    except Exception:
+        return None, None
+
+
+# --------------------------------------------------------------------------- feed writer
+def write_feed():
+    now = time.time()
+    notifications[:] = [n for n in notifications if now - float(n.get("ts", 0)) < NOTIFICATION_TTL]
+    battery_level, charging = read_battery()
+    wifi_connected, wifi_name = read_wifi()
+    feed = {
+        "updated": datetime.now().isoformat(timespec="seconds"),
+        "notifications": [
+            {"app": n["app"], "summary": n["summary"], "body": n["body"], "time": n["time"]}
+            for n in notifications
+        ],
+        "weather": read_weather(),
+        "battery_level": battery_level,
+        "battery_charging": charging,
+        "wifi_connected": wifi_connected,
+        "wifi_name": wifi_name,
+    }
+    tmp = OUT_FILE + ".tmp.%d" % os.getpid()
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(feed, fh)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, OUT_FILE)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except Exception:
+            pass
+    _state["last_write"] = now
+    return True
+
+
+def main() -> int:
+    try:
+        os.makedirs(OUT_DIR, exist_ok=True)
+        try:
+            os.chmod(OUT_DIR, 0o1777)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    bus, GLib = start_dbus_listener()
+
+    if bus is not None and GLib is not None:
+        loop = GLib.MainLoop()
+
+        def _tick():
+            try:
+                write_feed()
+            except Exception:
+                pass
+            return True
+
+        GLib.timeout_add_seconds(2, _tick)
+        _tick()
+        try:
+            loop.run()
+        except KeyboardInterrupt:
+            pass
+        return 0
+
+    # Fallback without PyGObject: system state only, plain loop.
+    while True:
+        try:
+            write_feed()
+        except Exception:
+            pass
+        time.sleep(2)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

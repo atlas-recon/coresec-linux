@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""CoreSec system snapshot — one line of JSON for the CoreSec desktop widgets.
+
+Real data only: CPU load sampled from the kernel via psutil (with /proc/stat
+fallback), memory and root-filesystem usage, load average and uptime.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import time
+
+
+def read_cpu_percent() -> float:
+    try:
+        import psutil  # type: ignore
+
+        return float(psutil.cpu_percent(interval=0.12))
+    except Exception:
+        pass
+    # /proc/stat fallback
+    def snap():
+        with open("/proc/stat", "r", encoding="utf-8") as fh:
+            parts = [int(x) for x in fh.readline().split()[1:]]
+        idle = parts[3] + (parts[4] if len(parts) > 4 else 0)
+        return idle, sum(parts)
+
+    i1, t1 = snap()
+    time.sleep(0.15)
+    i2, t2 = snap()
+    dt = t2 - t1
+    return round(100.0 * (1.0 - (i2 - i1) / dt), 1) if dt > 0 else 0.0
+
+
+def memory() -> tuple[float, float, float]:
+    try:
+        import psutil  # type: ignore
+
+        vm = psutil.virtual_memory()
+        return vm.percent, vm.used / 1073741824.0, vm.total / 1073741824.0
+    except Exception:
+        info = {}
+        with open("/proc/meminfo", "r", encoding="utf-8") as fh:
+            for line in fh:
+                k, _, v = line.partition(":")
+                info[k] = int(v.strip().split()[0]) * 1024
+        total = info.get("MemTotal", 1)
+        avail = info.get("MemAvailable", info.get("MemFree", 0))
+        used = total - avail
+        return 100.0 * used / total, used / 1073741824.0, total / 1073741824.0
+
+
+def disk() -> tuple[float, float, float]:
+    try:
+        du = shutil.disk_usage("/")
+        return 100.0 * du.used / du.total, du.used / 1073741824.0, du.total / 1073741824.0
+    except Exception:
+        return 0.0, 0.0, 0.0
+
+
+def uptime_text() -> str:
+    try:
+        with open("/proc/uptime", "r", encoding="utf-8") as fh:
+            up = int(float(fh.read().split()[0]))
+    except Exception:
+        up = 0
+    d, rem = divmod(up, 86400)
+    h, rem = divmod(rem, 3600)
+    m, _ = divmod(rem, 60)
+    return (f"{d}d " if d else "") + f"{h}h {m}m"
+
+
+def main() -> int:
+    mem_pct, mem_used, mem_total = memory()
+    disk_pct, disk_used, disk_total = disk()
+    try:
+        load = os.getloadavg()
+        load_text = f"{load[0]:.2f} {load[1]:.2f} {load[2]:.2f}"
+    except Exception:
+        load_text = ""
+    out = {
+        "cpu": round(read_cpu_percent(), 1),
+        "mem_pct": round(mem_pct, 1),
+        "mem_used_gb": round(mem_used, 2),
+        "mem_total_gb": round(mem_total, 2),
+        "disk_pct": round(disk_pct, 1),
+        "disk_used_gb": round(disk_used, 1),
+        "disk_total_gb": round(disk_total, 1),
+        "load": load_text,
+        "uptime": uptime_text(),
+    }
+    print(json.dumps(out))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wireshark
+GenericName=Wireshark
+Comment=Deep packet inspection and live network protocol analysis
+Exec=wireshark
+Icon=network-wired
+Terminal=false
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=wireshark;packet;capture;sniff;protocol;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=wireshark;packet;capture;sniff;protocol;
+X-CoreSec-Tool=true
+X-CoreSec-Category=network-analysis
+X-CoreSec-Package=wireshark

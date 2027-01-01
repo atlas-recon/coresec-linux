@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Kotlin
+GenericName=Kotlin
+Comment=Kotlin compiler and runtime
+Exec=zsh -c "kotlinc -version 2>&1; echo; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=kotlin;kotlinc;jvm;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=kotlin;kotlinc;jvm;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=kotlin

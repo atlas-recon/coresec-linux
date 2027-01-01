@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=John the Ripper
+GenericName=John the Ripper
+Comment=Offline password hash auditing
+Exec=zsh -c "john --help 2>&1 | head -50; echo; echo Tip: john --wordlist=wordlist.txt hashes.txt; exec zsh"
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=john;password;hash;crack;audit;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=john;password;hash;crack;audit;
+X-CoreSec-Tool=true
+X-CoreSec-Category=password-auditing
+X-CoreSec-Package=john

@@ -1,0 +1,56 @@
+# CoreSec Linux — GRUB 2 boot theme (UEFI + installed systems)
+# Fonts are resolved from /boot/grub/fonts or /usr/share/grub; the background is
+# the original CoreSec boot artwork generated from the real logo (divider line at 61.5%).
+
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#03060d"
+terminal-font: "JetBrains Mono Regular 16"
+terminal-box: "terminal_box_*.png"
+terminal-left: "12%"
+terminal-top: "64%"
+terminal-width: "76%"
+terminal-height: "28%"
+terminal-border: "0"
+
++ boot_menu {
+    left = 15%
+    top = 63%
+    width = 70%
+    height = 25%
+    item_font = "DejaVu Sans Regular 22"
+    selected_item_font = "DejaVu Sans Bold 22"
+    item_color = "#D3DCE7"
+    selected_item_color = "#FFFFFF"
+    icon_width = 0
+    icon_height = 0
+    item_height = 34
+    item_padding = 10
+    item_spacing = 2
+    selected_item_pixmap_style = "select_*.png"
+    menu_pixmap_style = "menu_*.png"
+}
+
++ label {
+    left = 15%
+    top = 90%
+    width = 70%
+    align = "center"
+    color = "#A9B4C2"
+    font = "Inter Regular 14"
+    text = "CoreSec Linux  ·  Hack • Secure • Innovate   |   ↑↓ select   Enter boot   E edit"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 34%
+    top = 94%
+    width = 32%
+    height = 8
+    font = "Inter Regular 12"
+    text_color = "#C6D0DC"
+    fg_color = "#E6EDF5"
+    bg_color = "#12161C"
+    border_color = "#3C4654"
+    text = ""
+}

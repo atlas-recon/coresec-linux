@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Go
+GenericName=Go
+Comment=Go programming language toolchain
+Exec=zsh -c "go version; echo; go help | head -30; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Security;Network;Development;Utility;
+Keywords=go;golang;programming;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=go;golang;programming;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=go

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Visual Effects
+GenericName=Cinematic
+Comment=Cinematic, Balanced and Performance profiles for animations and effects
+Exec=coresec-effects
+TryExec=coresec-effects
+Icon=preferences-desktop-display
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=effects;animations;performance;gpu;motion;blur;transparency;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=effects;animations;performance;gpu;motion;blur;transparency;
+X-CoreSec-App=true
+X-CoreSec-Category=settings

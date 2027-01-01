@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Update Manager
+GenericName=Review and install real Arch Linux package updates with pacman
+Comment=Review and install real Arch Linux package updates with pacman
+Exec=coresec-update
+TryExec=coresec-update
+Icon=system-software-update
+Terminal=false
+Categories=System;PackageManager;
+Keywords=updates;upgrade;pacman;software;packages;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=updates;upgrade;pacman;software;packages;
+X-CoreSec-App=true
+X-CoreSec-Category=settings

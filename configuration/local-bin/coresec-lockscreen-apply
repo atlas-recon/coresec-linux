@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""CoreSec lock-screen customization helper (installed setuid-free, run via sudo).
+
+The CoreSec SDDM login / lock screen runs as the unprivileged `sddm` user, so its
+wallpaper, foreground depth layer and masks live in a root-owned, world-readable
+directory:  /var/lib/coresec/lockscreen
+
+This helper is the ONLY writer of that directory. It is intentionally narrow:
+it validates user-supplied image files, copies them in, optionally runs the
+OpenCV depth segmentation, and writes settings.json. It accepts no shell
+fragments and never executes user input.
+
+Allowed for members of `wheel` through /etc/sudoers.d/10-coresec-lockscreen:
+    sudo coresec-lockscreen-apply apply --wallpaper ~/Pictures/earth.jpg
+    sudo coresec-lockscreen-apply apply --wallpaper ~/Pictures/earth.jpg --mask ~/Pictures/mask.png
+    sudo coresec-lockscreen-apply apply --wallpaper ~/Pictures/earth.jpg --depth off
+    sudo coresec-lockscreen-apply restore
+
+Subcommands:
+    apply    update one or more settings (unspecified options keep their value)
+    restore  return to the built-in CoreSec pearl-dawn landscape, watery clock bubble and default layout
+    status   print the current settings JSON (also works unprivileged)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+STATE_DIR = Path("/var/lib/coresec/lockscreen")
+SETTINGS = STATE_DIR / "settings.json"
+THEME_DIR = Path("/usr/share/sddm/themes/coresec")
+DEFAULTS = {
+    "wallpaper": "",
+    "foreground": "",
+    "mask": "",
+    "depth": True,
+    "parallax": 0.6,
+    "pos_x": 50,
+    "focus_y": 50,
+    "clock_width": 560,
+    "bubble_alpha": 0.14,
+    "bubble_blur": 0.30,
+    "rev": 0,
+}
+ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_BYTES = 60 * 1024 * 1024
+
+
+def die(msg: str, code: int = 2) -> "NoReturn":  # type: ignore[name-defined]
+    print(f"coresec-lockscreen-apply: {msg}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def load_settings() -> dict:
+    data = dict(DEFAULTS)
+    try:
+        raw = json.loads(SETTINGS.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            for k in DEFAULTS:
+                if k in raw:
+                    data[k] = raw[k]
+    except Exception:
+        pass
+    return data
+
+
+def write_settings(data: dict) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(STATE_DIR, 0o755)
+    tmp = STATE_DIR / f".settings.json.tmp.{os.getpid()}"
+    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, SETTINGS)
+    os.chmod(SETTINGS, 0o644)
+
+
+def check_user_file(path: Path, what: str) -> Path:
+    try:
+        st = path.stat()
+    except Exception:
+        die(f"{what} not found: {path}")
+    if not path.is_file():
+        die(f"{what} is not a regular file: {path}")
+    if st.st_size == 0:
+        die(f"{what} is empty: {path}")
+    if st.st_size > MAX_BYTES:
+        die(f"{what} is too large (max {MAX_BYTES // (1024 * 1024)} MiB): {path}")
+    return path
+
+
+def import_image(src: Path, dst_stem: str) -> Path:
+    """Copy an image into the state directory, converting unsupported formats to JPEG."""
+    ext = src.suffix.lower()
+    if ext in ALLOWED_EXT:
+        dst = STATE_DIR / f"{dst_stem}{ext}"
+        shutil.copyfile(src, dst)
+    else:
+        dst = STATE_DIR / f"{dst_stem}.jpg"
+        ok = False
+        try:
+            import cv2  # type: ignore
+
+            img = cv2.imread(str(src), cv2.IMREAD_COLOR)
+            if img is not None:
+                ok = bool(cv2.imwrite(str(dst), img))
+        except Exception:
+            ok = False
+        if not ok and shutil.which("magick"):
+            ok = subprocess.run(["magick", str(src), str(dst)]).returncode == 0
+        if not ok:
+            die(f"unsupported image format: {src.suffix or '(none)'} — use JPG, PNG or WebP")
+    os.chmod(dst, 0o644)
+
+    # validate that the image decodes and is large enough to be a wallpaper
+    try:
+        import cv2  # type: ignore
+
+        img = cv2.imread(str(dst), cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError("decode failed")
+        h, w = img.shape[:2]
+        if w < 640 or h < 360:
+            dst.unlink(missing_ok=True)
+            die(f"image is too small ({w}x{h}); use at least 640x360")
+        if w * 16 < h * 9 * 9:  # narrower than roughly 9:16 portrait
+            dst.unlink(missing_ok=True)
+            die(f"image aspect ratio {w}x{h} is too narrow for a lock screen")
+    except SystemExit:
+        raise
+    except Exception:
+        pass
+    return dst
+
+
+def remove_old_wallpapers(keep: Path | None) -> None:
+    for p in STATE_DIR.glob("wallpaper.*"):
+        if keep is not None and p.resolve() == keep.resolve():
+            continue
+        try:
+            p.unlink()
+        except Exception:
+            pass
+
+
+def run_segment(source: Path, mask: Path | None, rect: str = "") -> bool:
+    fg_out = STATE_DIR / "foreground.png"
+    mask_out = STATE_DIR / "depth-mask.png"
+    helper = shutil.which("coresec-depth-segment") or "/usr/local/bin/coresec-depth-segment"
+    if not Path(helper).exists():
+        print("depth segmentation helper is not installed", file=sys.stderr)
+        return False
+    cmd = [helper, str(source), str(fg_out), str(mask_out)]
+    if mask is not None:
+        cmd += ["--mask", str(mask)]
+    elif rect:
+        cmd += ["--rect", rect]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except Exception as exc:
+        print(f"segmentation failed: {exc}", file=sys.stderr)
+        return False
+    if r.returncode != 0 or not fg_out.exists():
+        print(r.stderr.strip() or "segmentation failed", file=sys.stderr)
+        try:
+            fg_out.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return False
+    os.chmod(fg_out, 0o644)
+    if mask_out.exists():
+        os.chmod(mask_out, 0o644)
+    print(r.stdout.strip())
+    return True
+
+
+def cmd_apply(args: argparse.Namespace) -> int:
+    if os.geteuid() != 0:
+        die("apply/restore must run as root (use: sudo coresec-lockscreen-apply …)")
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(STATE_DIR, 0o755)
+    s = load_settings()
+
+    need_segment = False
+    segment_mask: Path | None = None
+    wallpaper_src: Path | None = None
+
+    if args.wallpaper:
+        wallpaper_src = check_user_file(Path(args.wallpaper).expanduser(), "wallpaper")
+        dst = import_image(wallpaper_src, "wallpaper")
+        remove_old_wallpapers(keep=dst)
+        s["wallpaper"] = str(dst)
+        # a new wallpaper invalidates any previous mask/foreground
+        s["mask"] = ""
+        (STATE_DIR / "mask.png").unlink(missing_ok=True)
+        need_segment = True
+        segment_mask = None
+
+    if args.mask:
+        mask_src = check_user_file(Path(args.mask).expanduser(), "mask")
+        if mask_src.suffix.lower() != ".png":
+            die("manual mask must be a PNG (white = foreground, black = background)")
+        dst_mask = STATE_DIR / "mask.png"
+        shutil.copyfile(mask_src, dst_mask)
+        os.chmod(dst_mask, 0o644)
+        s["mask"] = str(dst_mask)
+        base = Path(s["wallpaper"]) if s.get("wallpaper") else (THEME_DIR / "background.jpg")
+        if not base.exists():
+            die("no wallpaper to apply the mask to")
+        need_segment = True
+        segment_mask = dst_mask
+
+    if args.foreground:
+        fg_src = check_user_file(Path(args.foreground).expanduser(), "foreground")
+        try:
+            from PIL import Image  # type: ignore
+
+            with Image.open(fg_src) as im:
+                if im.mode not in ("RGBA", "LA", "PA"):
+                    die("foreground must be a PNG with an alpha channel (transparent background)")
+        except SystemExit:
+            raise
+        except Exception:
+            pass
+        dst_fg = STATE_DIR / "foreground.png"
+        shutil.copyfile(fg_src, dst_fg)
+        os.chmod(dst_fg, 0o644)
+        s["foreground"] = str(dst_fg)
+        s["mask"] = ""
+        (STATE_DIR / "mask.png").unlink(missing_ok=True)
+        need_segment = False
+
+    if args.rect:
+        need_segment = True
+
+    if need_segment:
+        base = Path(s["wallpaper"]) if s.get("wallpaper") else (THEME_DIR / "background.jpg")
+        if segment_mask is None and s.get("mask") and Path(s["mask"]).exists():
+            segment_mask = Path(s["mask"])
+        if base.exists():
+            ok = run_segment(base, segment_mask, (args.rect or "").strip())
+            if ok:
+                s["foreground"] = str(STATE_DIR / "foreground.png")
+            elif segment_mask is not None:
+                # manual mask requested but failed unexpectedly → do not keep a stale layer
+                s["foreground"] = ""
+            else:
+                print("depth segmentation did not succeed — the wallpaper is applied without a depth layer", file=sys.stderr)
+                s["foreground"] = ""
+        else:
+            s["foreground"] = ""
+
+    if args.depth is not None:
+        s["depth"] = args.depth == "on"
+    if args.parallax is not None:
+        s["parallax"] = max(0.0, min(1.5, float(args.parallax)))
+    if args.pos_x is not None:
+        s["pos_x"] = max(0, min(100, int(args.pos_x)))
+    if args.focus_y is not None:
+        s["focus_y"] = max(0, min(100, int(args.focus_y)))
+    if args.clock_width is not None:
+        s["clock_width"] = max(320, min(1100, int(args.clock_width)))
+    if args.bubble_alpha is not None:
+        s["bubble_alpha"] = round(max(0.02, min(0.5, float(args.bubble_alpha))), 3)
+    if args.bubble_blur is not None:
+        s["bubble_blur"] = round(max(0.0, min(1.0, float(args.bubble_blur))), 3)
+
+    s["rev"] = int(s.get("rev", 0) or 0) + 1
+    write_settings(s)
+    print(json.dumps(s))
+    return 0
+
+
+def cmd_restore(_args: argparse.Namespace) -> int:
+    if os.geteuid() != 0:
+        die("restore must run as root (use: sudo coresec-lockscreen-apply restore)")
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    for pattern in ("wallpaper.*", "foreground.png", "mask.png", "depth-mask.png"):
+        for p in STATE_DIR.glob(pattern):
+            try:
+                p.unlink()
+            except Exception:
+                pass
+    cur = load_settings()
+    fresh = dict(DEFAULTS)
+    fresh["rev"] = int(cur.get("rev", 0) or 0) + 1
+    write_settings(fresh)
+    print(json.dumps(fresh))
+    return 0
+
+
+def cmd_status(_args: argparse.Namespace) -> int:
+    print(json.dumps(load_settings()))
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="coresec-lockscreen-apply", description="CoreSec lock screen customization helper")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("apply", help="apply lock screen wallpaper / depth settings")
+    a.add_argument("--wallpaper", help="path to a JPG/PNG/WebP image")
+    a.add_argument("--foreground", help="path to a custom RGBA PNG foreground layer")
+    a.add_argument("--mask", help="path to a manual greyscale PNG mask (white = foreground)")
+    a.add_argument("--depth", choices=["on", "off"], help="enable or disable the depth parallax effect")
+    a.add_argument("--parallax", type=float, help="parallax strength 0.0 – 1.5 (default 0.6)")
+    a.add_argument("--pos-x", type=float, help="horizontal focal position 0–100 (default 50)")
+    a.add_argument("--focus-y", type=float, help="vertical focal position 0–100 (default 50)")
+    a.add_argument("--rect", help="heuristic foreground rectangle x0,y0,x1,y1 (fractions 0–1) for auto segmentation")
+    a.add_argument("--clock-width", type=int, help="lock screen clock bubble width in px (320–1100, default 560)")
+    a.add_argument("--bubble-alpha", type=float, help="clock bubble transparency 0.02–0.50 (lower = clearer glass)")
+    a.add_argument("--bubble-blur", type=float, help="clock bubble frost level 0.0–1.0")
+    a.set_defaults(func=cmd_apply)
+
+    r = sub.add_parser("restore", help="restore the built-in CoreSec lock screen artwork and defaults")
+    r.set_defaults(func=cmd_restore)
+
+    st = sub.add_parser("status", help="print current lock screen settings")
+    st.set_defaults(func=cmd_status)
+
+    args = ap.parse_args()
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

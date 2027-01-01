@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=sqlmap
+GenericName=sqlmap
+Comment=Automatic SQL injection detection and exploitation
+Exec=zsh -c "sqlmap --help 2>&1 | head -60; echo; echo Tip: sqlmap -u \"http://target/page?id=1\" --batch; exec zsh"
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=sqlmap;sqli;injection;database;web;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=sqlmap;sqli;injection;database;web;
+X-CoreSec-Tool=true
+X-CoreSec-Category=web-security
+X-CoreSec-Package=sqlmap

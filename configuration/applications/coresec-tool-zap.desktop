@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OWASP ZAP
+GenericName=OWASP ZAP
+Comment=OWASP Zed Attack Proxy — web application security scanner and intercepting proxy
+Exec=zaproxy
+Icon=applications-internet
+Terminal=false
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=zap;zaproxy;owasp;web;scanner;proxy;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=zap;zaproxy;owasp;web;scanner;proxy;
+X-CoreSec-Tool=true
+X-CoreSec-Category=web-security
+X-CoreSec-Package=zap

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=LibreOffice
+GenericName=LibreOffice
+Comment=Documents, spreadsheets and presentations (DOCX, XLSX, PPTX)
+Exec=libreoffice
+Icon=libreoffice-startcenter
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=libreoffice;writer;calc;impress;docx;xlsx;pptx;office;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=libreoffice;writer;calc;impress;docx;xlsx;pptx;office;
+X-CoreSec-Tool=true
+X-CoreSec-Category=utilities
+X-CoreSec-Package=libreoffice

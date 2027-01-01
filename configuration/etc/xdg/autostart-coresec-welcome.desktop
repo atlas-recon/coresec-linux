@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec First Run
+Comment=Apply CoreSec Glass defaults and show the CoreSec Welcome app on first login
+Exec=/usr/local/bin/coresec-first-run
+Icon=coresec-welcome
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-GNOME-Autostart-enabled=true

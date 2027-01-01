@@ -1,0 +1,10 @@
+# CoreSec Linux live/install medium identification
+NAME="CoreSec Linux"
+PRETTY_NAME="CoreSec Linux"
+ID=coresec
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;47;140;255"
+HOME_URL="https://coresec.example"
+DOCUMENTATION_URL="file:///usr/share/doc/coresec-os/html/index.html"
+LOGO=coresec-logo

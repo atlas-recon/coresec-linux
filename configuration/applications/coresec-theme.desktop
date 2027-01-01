@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Theme Manager
+GenericName=Switch CoreSec wallpapers
+Comment=Switch CoreSec wallpapers, colour schemes and dynamic wallpaper styles
+Exec=coresec-theme
+TryExec=coresec-theme
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=theme;wallpaper;dark;light;aurora;appearance;look and feel;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=theme;wallpaper;dark;light;aurora;appearance;look and feel;
+X-CoreSec-App=true
+X-CoreSec-Category=settings

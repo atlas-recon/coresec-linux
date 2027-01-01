@@ -1,0 +1,4 @@
+#!/bin/sh
+# CoreSec Console welcome animation (terminal).
+# Pass --fast to skip the typing animation, --quiet to suppress it.
+exec /etc/coresec/shell/coresec-welcome "$@"

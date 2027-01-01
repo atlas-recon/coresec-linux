@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install Google Chrome
+GenericName=Install Google Chrome
+Comment=Build and install Google Chrome from the AUR (first-boot option)
+Exec=konsole -e /usr/local/bin/coresec-install-chrome
+Icon=internet-web-browser
+Terminal=false
+Categories=System;
+Keywords=chrome;google-chrome;install;browser;
+StartupNotify=true
+X-CoreSec-App=true

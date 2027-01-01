@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Files
+GenericName=Browse files
+Comment=Browse files, drives and network locations with Dolphin
+Exec=dolphin
+TryExec=dolphin
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;FileManager;
+Keywords=files;dolphin;home;documents;folders;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=files;dolphin;home;documents;folders;
+X-CoreSec-App=true
+X-CoreSec-Category=utilities

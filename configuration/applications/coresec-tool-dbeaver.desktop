@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DBeaver Community
+GenericName=DBeaver Community
+Comment=Universal database GUI for PostgreSQL, SQLite, MySQL and more
+Exec=dbeaver
+Icon=dbeaver
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=dbeaver;database;sql;postgres;sqlite;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=dbeaver;database;sql;postgres;sqlite;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=dbeaver

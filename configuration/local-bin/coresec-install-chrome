@@ -1,0 +1,21 @@
+#!/bin/bash
+# First-boot installer for Google Chrome on Arch. Builds/installs the AUR package
+# locally. This does NOT redistribute the Chrome binary inside the ISO.
+set -euo pipefail
+if command -v google-chrome >/dev/null 2>&1; then
+  echo "Google Chrome is already installed."
+  exit 0
+fi
+if ! command -v makepkg >/dev/null 2>&1; then
+  echo "makepkg not found. Install build tools first: sudo pacman -S --needed base-devel git"
+  read -r _ || true
+  exit 1
+fi
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+cd "$TMP"
+echo "Fetching Google Chrome (AUR) build..."
+git clone --depth 1 https://aur.archlinux.org/google-chrome.git
+cd google-chrome
+makepkg -si
+echo "Google Chrome installed. Launch it from the app grid or the dock."

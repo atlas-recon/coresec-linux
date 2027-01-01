@@ -1,0 +1,3 @@
+#!/bin/sh
+# CoreSec Linux system and edition information.
+exec /etc/coresec/shell/coresec-info "$@"

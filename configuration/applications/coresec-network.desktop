@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Network Monitor
+GenericName=Live network interfaces
+Comment=Live network interfaces, throughput graphs and active connections
+Exec=coresec-network
+TryExec=coresec-network
+Icon=network-wired
+Terminal=false
+Categories=Network;Monitor;
+Keywords=network;monitor;traffic;interfaces;connections;wifi;bandwidth;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=network;monitor;traffic;interfaces;connections;wifi;bandwidth;
+X-CoreSec-App=true
+X-CoreSec-Category=utilities

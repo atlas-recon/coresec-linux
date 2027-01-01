@@ -1,0 +1,8 @@
+[Icon Theme]
+Name=CoreSec
+Comment=CoreSec Linux cursor theme — original violet/neon-green cursors
+Example=default
+Inherits=breeze_cursors,Adwaita
+
+[X-Cursor-Theme]
+Name=CoreSec

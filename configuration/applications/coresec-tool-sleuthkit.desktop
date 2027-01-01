@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Sleuth Kit
+GenericName=Sleuth Kit
+Comment=File-system forensic tools: fls, icat, mmls, fsstat, blkcat
+Exec=zsh -c "echo Sleuth Kit tools: fls, icat, mmls, fsstat, blkcat, istat; echo; fls 2>&1 | head -12; echo; echo Tip: mmls image.dd; exec zsh"
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=sleuthkit;fls;icat;mmls;forensics;disk image;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=sleuthkit;fls;icat;mmls;forensics;disk image;
+X-CoreSec-Tool=true
+X-CoreSec-Category=forensics
+X-CoreSec-Package=sleuthkit

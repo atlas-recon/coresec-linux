@@ -1,0 +1,42 @@
+#!/bin/sh
+# CoreSec Linux first-login bootstrap (installed systems and live desktop).
+# Runs from /etc/xdg/autostart/coresec-welcome.desktop via /usr/local/bin/coresec-first-run.
+CFG="$HOME/.config/coresec"
+mkdir -p "$CFG" 2>/dev/null || true
+
+# 1. Apply the CoreSec Glass global theme once per user (static skel defaults cover pre-login).
+if [ ! -e "$CFG/.aurora-applied" ]; then
+    # Pick a motion budget that matches the hardware: real GPUs get Balanced,
+    # virtual machines / software rendering (llvmpipe) get Performance.
+    AUTO_PROFILE="$(coresec-effects --print-auto 2>/dev/null | head -n1 || true)"
+    case "$AUTO_PROFILE" in
+        cinematic|balanced|performance) ;;
+        *) AUTO_PROFILE=balanced ;;
+    esac
+    if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+        plasma-apply-lookandfeel -a org.coresec.aurora >/dev/null 2>&1 || true
+    fi
+    if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+        plasma-apply-colorscheme CoreSecAurora >/dev/null 2>&1 || true
+    fi
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage org.coresec.aurora >/dev/null 2>&1 || true
+        kwriteconfig6 --file kdeglobals --group General --key ColorScheme CoreSecAurora >/dev/null 2>&1 || true
+        kwriteconfig6 --file kdeglobals --group Icons --key Theme CoreSec >/dev/null 2>&1 || true
+        kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme CoreSec >/dev/null 2>&1 || true
+        kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize 24 >/dev/null 2>&1 || true
+        kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.coresec.aurora >/dev/null 2>&1 || true
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze >/dev/null 2>&1 || true
+    fi
+    if command -v coresec-effects >/dev/null 2>&1; then
+        coresec-effects --profile "$AUTO_PROFILE" >/dev/null 2>&1 || true
+    fi
+    printf '%s\n' "$AUTO_PROFILE" > "$CFG/.aurora-profile" 2>/dev/null || true
+    : > "$CFG/.aurora-applied" 2>/dev/null || true
+fi
+
+# 2. Show the Welcome app until the user closes it once.
+if [ ! -e "$CFG/.welcomed" ] && command -v coresec-welcome-app >/dev/null 2>&1; then
+    exec /usr/bin/coresec-welcome-app
+fi
+exit 0

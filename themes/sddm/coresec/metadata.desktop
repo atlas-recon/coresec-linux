@@ -1,0 +1,17 @@
+[SddmGreeterTheme]
+Name=CoreSec
+Description=CoreSec Linux login and lock screen: built-in neutral landscape wallpaper with a depth-effect foreground layer, watery glass clock, live notifications and weather, and a slide-to-unlock control backed by real SDDM authentication.
+Author=CoreSec Solutions
+Copyright=(c) CoreSec Solutions
+License=MIT
+Type=sddm-theme
+Version=1.0
+Website=https://coresec.example
+Screenshot=background.jpg
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=
+Email=os@coresec.example
+Theme-Id=coresec
+Theme-API=2.0
+QtVersion=6

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CoreSec Lock Screen Feed
+Comment=Publishes real notifications, weather, battery and Wi-Fi state for the CoreSec lock screen
+Exec=/usr/bin/coresec-lockscreen-feed
+Icon=coresec-emblem
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,841 @@
+#!/usr/bin/env bash
+# CoreSec Linux disk installer backend — real Arch Linux installation from the CoreSec live medium.
+#
+# Usage:
+#   sudo coresec-install-core --disk /dev/vda --hostname coresec --username alice \
+#        --timezone Europe/Berlin --locale en_US.UTF-8 --keymap us --automatic
+#   Passwords are read from CORESEC_USER_PASSWORD and CORESEC_ROOT_PASSWORD (or prompted).
+#
+# Whole-disk mode erases its target; free-space mode preserves existing partitions.
+set -Eeuo pipefail
+
+PROG="coresec-install-core"
+LOG="${CORESEC_INSTALL_LOG:-/tmp/coresec-install.log}"
+TARGET="/mnt/coresec-target"
+DISK=""
+MODE="whole-disk"
+FREE_START_SECTOR=""
+FREE_END_SECTOR=""
+EFI_PARTITION=""
+HOSTNAME="coresec"
+USERNAME=""
+TZ="UTC"
+LOCALE="en_US.UTF-8"
+KEYMAP="us"
+AUTOMATIC=0
+USER_PASSWORD="${CORESEC_USER_PASSWORD:-}"
+ROOT_PASSWORD="${CORESEC_ROOT_PASSWORD:-}"
+LIST_DISKS=0
+CHECK_ONLY=0
+FORCE=0
+SECRETS_FILE=""
+
+SCRIPT_START_TS=$(date +%s)
+: > "$LOG" 2>/dev/null || true
+log()  { printf '%s\n' "$*"; }
+step() { printf '::step::%s\n' "$1"; }
+info() { printf '::info::%s\n' "$*"; }
+warn() { printf '::warn::%s\n' "$*" >&2; }
+die()  { printf '::error::%s\n' "$*" >&2; exit 1; }
+
+usage() {
+    cat <<'EOF'
+CoreSec Linux installer backend
+
+Options:
+  --disk DEVICE          target whole disk (e.g. /dev/vda, /dev/nvme0n1)
+  --mode MODE            whole-disk (default) or free-space (preserve existing partitions)
+  --free-start-sector N  first sector of verified unallocated range (free-space only)
+  --free-end-sector N    last sector of verified unallocated range (free-space only)
+  --efi-partition DEVICE existing EFI System Partition (free-space only; never formatted)
+  --hostname NAME        hostname (default coresec)
+  --username NAME        initial desktop user (required)
+  --timezone ZONE        IANA timezone, e.g. Europe/Berlin (default UTC)
+  --locale LOCALE        locale, e.g. en_US.UTF-8 (default en_US.UTF-8)
+  --keymap MAP           console keymap, e.g. us, de (default us)
+  --automatic            no interactive prompts; destructive confirmation is implicit
+  --secrets-file FILE    read USER_PASSWORD=... / ROOT_PASSWORD=... (file is deleted after reading)
+  --list-disks           print candidate disks as JSON and exit
+  --check                validate arguments and tooling without touching any disk
+  --force                allow disks smaller than 8 GiB (for advanced testing only)
+  -h, --help             show this help
+
+Passwords:
+  Set CORESEC_USER_PASSWORD and CORESEC_ROOT_PASSWORD in the environment.
+  Without --automatic the backend prompts for missing values and asks for
+  explicit confirmation by typing INSTALL <disk>.
+EOF
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --disk) DISK="${2:-}"; shift 2 ;;
+        --disk=*) DISK="${1#*=}"; shift ;;
+        --mode) MODE="${2:-}"; shift 2 ;;
+        --mode=*) MODE="${1#*=}"; shift ;;
+        --free-start-sector) FREE_START_SECTOR="${2:-}"; shift 2 ;;
+        --free-start-sector=*) FREE_START_SECTOR="${1#*=}"; shift ;;
+        --free-end-sector) FREE_END_SECTOR="${2:-}"; shift 2 ;;
+        --free-end-sector=*) FREE_END_SECTOR="${1#*=}"; shift ;;
+        --efi-partition) EFI_PARTITION="${2:-}"; shift 2 ;;
+        --efi-partition=*) EFI_PARTITION="${1#*=}"; shift ;;
+        --hostname) HOSTNAME="${2:-}"; shift 2 ;;
+        --hostname=*) HOSTNAME="${1#*=}"; shift ;;
+        --username) USERNAME="${2:-}"; shift 2 ;;
+        --username=*) USERNAME="${1#*=}"; shift ;;
+        --timezone) TZ="${2:-}"; shift 2 ;;
+        --timezone=*) TZ="${1#*=}"; shift ;;
+        --locale) LOCALE="${2:-}"; shift 2 ;;
+        --locale=*) LOCALE="${1#*=}"; shift ;;
+        --keymap) KEYMAP="${2:-}"; shift 2 ;;
+        --keymap=*) KEYMAP="${1#*=}"; shift ;;
+        --automatic) AUTOMATIC=1; shift ;;
+        --secrets-file) SECRETS_FILE="${2:-}"; shift 2 ;;
+        --secrets-file=*) SECRETS_FILE="${1#*=}"; shift ;;
+        --list-disks) LIST_DISKS=1; shift ;;
+        --check) CHECK_ONLY=1; shift ;;
+        --force) FORCE=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) die "unknown argument: $1" ;;
+    esac
+done
+
+if [ -n "$SECRETS_FILE" ]; then
+    [ -r "$SECRETS_FILE" ] || die "secrets file is not readable: $SECRETS_FILE"
+    while IFS= read -r _line || [ -n "$_line" ]; do
+        case "$_line" in
+            USER_PASSWORD=*) USER_PASSWORD="${_line#*=}" ;;
+            ROOT_PASSWORD=*) ROOT_PASSWORD="${_line#*=}" ;;
+        esac
+    done < "$SECRETS_FILE"
+    rm -f "$SECRETS_FILE" || true
+fi
+
+if [ "$LIST_DISKS" = 1 ]; then
+    if command -v lsblk >/dev/null 2>&1; then
+        lsblk -J -b -d -o NAME,PATH,SIZE,MODEL,TRAN,RM,TYPE 2>/dev/null || lsblk -J -b -d -o NAME,SIZE,MODEL,TRAN,RM,TYPE
+    else
+        echo '{"blockdevices":[]}'
+    fi
+    exit 0
+fi
+
+require_tool() { command -v "$1" >/dev/null 2>&1 || die "required tool not found: $1"; }
+
+partition_dev() {
+    local disk="$1" num="$2"
+    if [[ "$disk" =~ [0-9]$ ]]; then
+        printf '%sp%s' "$disk" "$num"
+    else
+        printf '%s%s' "$disk" "$num"
+    fi
+}
+
+validate_all() {
+    [ "$(id -u)" -eq 0 ] || [ "$CHECK_ONLY" = 1 ] || die "must be run as root (sudo)"
+    [ -n "$DISK" ] || die "--disk is required"
+    case "$MODE" in whole-disk|free-space) ;; *) die "invalid install mode: $MODE" ;; esac
+    [ -b "$DISK" ] || die "not a block device: $DISK"
+    [[ "$DISK" == /dev/* ]] || die "disk must be a /dev path"
+    [ -e "/sys/class/block/$(basename "$DISK")/partition" ] && die "$DISK is a partition, not a whole disk"
+
+    local base; base=$(basename "$DISK")
+    case "$base" in
+        sr*|fd*|zram*|ram*) die "refusing optical/floppy/zram device: $DISK" ;;
+    esac
+
+    # Never touch the medium that is currently booting the live environment.
+    if [ -d /run/archiso/bootmnt ]; then
+        local boot_src boot_parent
+        boot_src=$(findmnt -n -o SOURCE /run/archiso/bootmnt 2>/dev/null || true)
+        if [ -n "$boot_src" ]; then
+            boot_src=${boot_src%%\[*}
+            [ "$boot_src" = "$DISK" ] && die "refusing to erase the live boot medium ($DISK)"
+            boot_parent=$(lsblk -no PKNAME "$boot_src" 2>/dev/null | head -n1 || true)
+            [ -n "$boot_parent" ] && [ "/dev/$boot_parent" = "$DISK" ] && die "refusing to erase the live boot medium ($DISK)"
+        fi
+    fi
+    local root_src root_parent
+    root_src=$(findmnt -n -o SOURCE / 2>/dev/null || true)
+    root_src=${root_src%%\[*}
+    if [ -b "$root_src" ]; then
+        [ "$root_src" = "$DISK" ] && die "refusing to erase the running root disk"
+        root_parent=$(lsblk -no PKNAME "$root_src" 2>/dev/null | head -n1 || true)
+        [ -n "$root_parent" ] && [ "/dev/$root_parent" = "$DISK" ] && die "refusing to erase the running root disk"
+    fi
+
+    local size_bytes=0
+    if command -v blockdev >/dev/null 2>&1; then
+        size_bytes=$(blockdev --getsize64 "$DISK" 2>/dev/null || echo 0)
+    fi
+    if [ "${size_bytes:-0}" -gt 0 ]; then
+        if [ "$size_bytes" -lt $((8 * 1024 * 1024 * 1024)) ] && [ "$FORCE" != 1 ]; then
+            die "target disk is smaller than 8 GiB ($((size_bytes / 1024 / 1024)) MiB); use --force to override"
+        fi
+    fi
+    [ -d "/sys/class/block/$(basename "$DISK")" ] || die "kernel does not expose $DISK"
+
+    if [ "$MODE" = "free-space" ]; then
+        [[ "$FREE_START_SECTOR" =~ ^[0-9]+$ && "$FREE_END_SECTOR" =~ ^[0-9]+$ ]] || die "free-space mode requires numeric start and end sectors"
+        [ "$FREE_START_SECTOR" -lt "$FREE_END_SECTOR" ] || die "invalid free-space sector range"
+        [ -d /sys/firmware/efi ] || die "free-space installation requires booting the live USB in UEFI mode"
+        [ -b "$EFI_PARTITION" ] || die "existing EFI partition is not a block device: $EFI_PARTITION"
+        [[ "$EFI_PARTITION" == /dev/* ]] || die "EFI partition must be a /dev path"
+        local efi_parent efi_type efi_fs
+        efi_parent=$(lsblk -no PKNAME "$EFI_PARTITION" 2>/dev/null | head -n1)
+        [ "$efi_parent" = "$(basename "$DISK")" ] || die "EFI partition must belong to $DISK"
+        efi_type=$(lsblk -no PARTTYPE "$EFI_PARTITION" 2>/dev/null | tr '[:upper:]' '[:lower:]')
+        [ "$efi_type" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ] || die "$EFI_PARTITION is not a GPT EFI System Partition"
+        efi_fs=$(blkid -o value -s TYPE "$EFI_PARTITION" 2>/dev/null || true)
+        [[ "$efi_fs" == vfat || "$efi_fs" == fat || "$efi_fs" == fat32 ]] || die "$EFI_PARTITION does not contain a FAT filesystem"
+        local range_tool="/usr/share/coresec/applications/installer/partitioning.py"
+        [ -x /usr/bin/python3 ] && [ -f "$range_tool" ] || die "free-space validation helper is missing"
+        /usr/bin/python3 "$range_tool" --verify-free-range "$DISK" "$FREE_START_SECTOR" "$FREE_END_SECTOR" || die "selected sectors are no longer entirely unallocated; refresh the installer targets"
+        local root_bytes sector_size
+        sector_size=$(blockdev --getss "$DISK")
+        root_bytes=$(( (FREE_END_SECTOR - FREE_START_SECTOR + 1) * sector_size ))
+        [ "$root_bytes" -ge $((20 * 1024 * 1024 * 1024)) ] || die "unallocated range is smaller than the 20 GiB minimum"
+        local _part
+        while read -r _part; do
+            [ -n "$_part" ] || continue
+            if findmnt -rn -S "$_part" >/dev/null 2>&1; then
+                die "unmount target partition $_part before installing into free space"
+            fi
+            if [ "$(blkid -o value -s TYPE "$_part" 2>/dev/null || true)" = "swap" ] && swapon --show=NAME --noheadings 2>/dev/null | grep -Fxq "$_part"; then
+                die "disable target-disk swap $_part before installing into free space"
+            fi
+        done < <(lsblk -nr -o PATH "$DISK" | tail -n +2)
+    fi
+
+    [[ "$HOSTNAME" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || die "invalid hostname: $HOSTNAME"
+    [ -n "$USERNAME" ] || die "--username is required"
+    [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "invalid username (use lowercase letters, digits, _ or -): $USERNAME"
+    [ "$USERNAME" != "root" ] || die "username cannot be root"
+    [[ "$TZ" =~ ^[A-Za-z0-9_+./-]+$ ]] || die "invalid timezone: $TZ"
+    [ -f "/usr/share/zoneinfo/$TZ" ] || die "unknown timezone: $TZ"
+    [[ "$LOCALE" =~ ^[a-z]{2,3}(_[A-Z]{2})?\.[A-Za-z0-9-]+$ ]] || die "invalid locale: $LOCALE"
+    [[ "$KEYMAP" =~ ^[A-Za-z0-9_.-]+$ ]] || die "invalid keymap: $KEYMAP"
+}
+
+validate_tools() {
+    for t in sgdisk partprobe parted blockdev python3 wipefs mkfs.fat mkfs.ext4 mount umount rsync blkid lsblk findmnt \
+             chroot bash useradd usermod userdel chpasswd locale-gen mkinitcpio grub-install grub-mkconfig \
+             grub-mkfont efibootmgr visudo sync sed grep awk; do
+        require_tool "$t"
+    done
+}
+
+if [ "$AUTOMATIC" != 1 ] && [ "$CHECK_ONLY" != 1 ]; then
+    [ -n "$DISK" ] || read -r -p "Target disk (e.g. /dev/vda): " DISK
+    [ -n "$USERNAME" ] || read -r -p "Username: " USERNAME
+    read -r -p "Hostname [$HOSTNAME]: " _h; HOSTNAME="${_h:-$HOSTNAME}"
+    read -r -p "Timezone [$TZ]: " _t; TZ="${_t:-$TZ}"
+    read -r -p "Locale [$LOCALE]: " _l; LOCALE="${_l:-$LOCALE}"
+    read -r -p "Console keymap [$KEYMAP]: " _k; KEYMAP="${_k:-$KEYMAP}"
+    if [ -z "$USER_PASSWORD" ]; then
+        read -r -s -p "Password for $USERNAME: " USER_PASSWORD; echo
+        read -r -s -p "Repeat password: " _pw2; echo
+        [ "$USER_PASSWORD" = "$_pw2" ] || die "passwords do not match"
+    fi
+    if [ -z "$ROOT_PASSWORD" ]; then
+        read -r -s -p "Root password: " ROOT_PASSWORD; echo
+    fi
+fi
+
+if [ "$CHECK_ONLY" = 1 ]; then
+    for t in sgdisk parted blockdev python3 mkfs.fat mkfs.ext4 rsync blkid lsblk chroot useradd mkinitcpio grub-install grub-mkconfig visudo; do
+        command -v "$t" >/dev/null 2>&1 && info "tool ok: $t" || { printf '::error::missing tool: %s\n' "$t" >&2; exit 1; }
+    done
+    info "check passed"
+    exit 0
+fi
+
+[ -n "$USER_PASSWORD" ] || die "user password missing (set CORESEC_USER_PASSWORD or omit --automatic to be prompted)"
+[ -n "$ROOT_PASSWORD" ] || die "root password missing (set CORESEC_ROOT_PASSWORD or omit --automatic to be prompted)"
+[ "${#USER_PASSWORD}" -ge 1 ] || die "user password cannot be empty"
+validate_all
+validate_tools
+mountpoint -q "$TARGET" && die "installer staging mountpoint $TARGET is already in use"
+
+if [ "$AUTOMATIC" != 1 ]; then
+    echo
+    if [ "$MODE" = "free-space" ]; then
+        echo "CoreSec Linux will create a root partition only in unallocated sectors $FREE_START_SECTOR-$FREE_END_SECTOR on $DISK."
+        echo "Existing partitions and EFI files will be preserved."
+    else
+        echo "CoreSec Linux will ERASE ALL DATA on $DISK:"
+        lsblk -o NAME,SIZE,MODEL,TRAN "$DISK" || true
+    fi
+    echo
+    read -r -p "Type exactly 'INSTALL ${DISK}' to continue: " _confirm
+    [ "$_confirm" = "INSTALL ${DISK}" ] || die "confirmation did not match; nothing was changed"
+fi
+
+# ---------------------------------------------------------------------------
+# Cleanup handling
+# ---------------------------------------------------------------------------
+CHROOT_READY=0
+TARGET_MOUNTED=0
+EFI_MOUNTED=0
+cleanup() {
+    local rc=$?
+    set +e
+    if [ "$CHROOT_READY" = 1 ]; then
+        for d in "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run"; do
+            mountpoint -q "$d" && umount "$d" >/dev/null 2>&1
+        done
+    fi
+    if [ "$EFI_MOUNTED" = 1 ] && mountpoint -q "$TARGET/boot/efi" 2>/dev/null; then
+        umount "$TARGET/boot/efi" >/dev/null 2>&1 || true
+        EFI_MOUNTED=0
+    fi
+    if [ "$TARGET_MOUNTED" = 1 ] && mountpoint -q "$TARGET" 2>/dev/null; then
+        umount "$TARGET" >/dev/null 2>&1 || true
+        TARGET_MOUNTED=0
+    fi
+    [ "$rc" -ne 0 ] && printf '::error::installation failed with exit code %s — see %s\n' "$rc" "$LOG" >&2
+    exit "$rc"
+}
+trap cleanup EXIT
+trap 'printf "::error::command failed at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
+
+# Tee all output to the log while keeping stdout for the GUI.
+exec > >(tee -a "$LOG") 2>&1
+
+log "CoreSec Linux installer backend — $(date -u +%FT%TZ)"
+log "Target: $DISK ($MODE) | hostname: $HOSTNAME | user: $USERNAME | timezone: $TZ | locale: $LOCALE | keymap: $KEYMAP"
+if [ "$MODE" = "whole-disk" ]; then log "WARNING: erasing $DISK as requested."; else log "Preserving all existing partitions; using free sectors $FREE_START_SECTOR-$FREE_END_SECTOR."; fi
+
+# ---------------------------------------------------------------------------
+# 1. Unmount and partition
+# ---------------------------------------------------------------------------
+step "partition"
+if [ "$MODE" = "free-space" ]; then
+    # Do not unmount, deactivate, wipe, or otherwise touch any existing partition.
+    /usr/bin/python3 /usr/share/coresec/applications/installer/partitioning.py \
+        --verify-free-range "$DISK" "$FREE_START_SECTOR" "$FREE_END_SECTOR" || die "selected sectors are no longer free"
+    local_max=$(lsblk -nr -o PARTN "$DISK" | awk '$1 ~ /^[0-9]+$/ && $1 > m {m=$1} END {print m+0}')
+    ROOT_PARTNUM=$((local_max + 1))
+    [ "$ROOT_PARTNUM" -le 128 ] || die "no available GPT partition number for the new root partition"
+    sgdisk -n "$ROOT_PARTNUM:$FREE_START_SECTOR:$FREE_END_SECTOR" \
+        -t "$ROOT_PARTNUM:8300" -c "$ROOT_PARTNUM:CoreSec Linux" "$DISK" >/dev/null
+    PART_ROOT=$(partition_dev "$DISK" "$ROOT_PARTNUM")
+    PART_ESP="$EFI_PARTITION"
+    PART_BIOS=""
+    partprobe "$DISK" 2>/dev/null || true
+    blockdev --rereadpt "$DISK" 2>/dev/null || true
+    command -v udevadm >/dev/null 2>&1 && udevadm settle --timeout=30 2>/dev/null || true
+    log "Free-space layout: new root=$PART_ROOT; reused EFI=$PART_ESP (not formatted)."
+else
+for part in $(lsblk -nr -o PATH "$DISK" 2>/dev/null | tail -n +2); do
+    [ "$part" = "$DISK" ] && continue
+    if [ "$(blkid -o value -s TYPE "$part" 2>/dev/null || true)" = "swap" ]; then
+        swapoff "$part" 2>/dev/null || true
+    fi
+    umount -R "$part" 2>/dev/null || true
+done
+
+# Refuse rather than deactivating global LVM, RAID or device-mapper resources;
+# those may belong to other disks and must not be changed by this installer.
+while read -r _type _path; do
+    case "$_type" in
+        lvm|crypt|raid*|md)
+            die "target disk contains active $_type storage at $_path; deactivate or remove it explicitly before whole-disk installation"
+            ;;
+    esac
+done < <(lsblk -nr -o TYPE,PATH "$DISK")
+# Unmount any existing partitions on the target disk (left over from a
+# previous failed install attempt) so mkfs does not hit "device busy" (exit 32).
+for _p in $(lsblk -nr -o PATH "$DISK" 2>/dev/null | grep -v "^$DISK$" || true); do
+    if [ "$(blkid -o value -s TYPE "$_p" 2>/dev/null || true)" = "swap" ]; then
+        swapoff "$_p" 2>/dev/null || true
+    fi
+    umount -R "$_p" 2>/dev/null || true
+done
+# Wipe the entire disk (partition table + filesystem signatures) before
+# repartitioning, so stale signatures do not make mkfs fail.
+wipefs -a "$DISK" >/dev/null 2>&1 || true
+blockdev --rereadpt "$DISK" 2>/dev/null || true
+# Zero the first 4 MiB (GPT primary header + partition table) and last 4 MiB
+# (GPT backup header) so stale signatures cannot confuse sgdisk or mkfs.
+if command -v dd >/dev/null 2>&1; then
+    _disk_size=$(blockdev --getsize64 "$DISK" 2>/dev/null || echo 0)
+    dd if=/dev/zero of="$DISK" bs=4M count=1 >/dev/null 2>&1 || true
+    if [ "$_disk_size" -gt 8388608 ]; then
+        dd if=/dev/zero of="$DISK" bs=4M seek=$((_disk_size / 4194304 - 1)) count=1 >/dev/null 2>&1 || true
+    fi
+fi
+blockdev --rereadpt "$DISK" 2>/dev/null || true
+sleep 1
+sgdisk --zap-all "$DISK" >/dev/null
+sgdisk -n 1:0:+1M   -t 1:ef02 -c 1:"BIOS boot"      "$DISK" >/dev/null
+sgdisk -n 2:0:+512M -t 2:ef00 -c 2:"EFI system"    "$DISK" >/dev/null
+sgdisk -n 3:0:0     -t 3:8300 -c 3:"CoreSec Linux"    "$DISK" >/dev/null
+partprobe "$DISK" 2>/dev/null || true
+blockdev --rereadpt "$DISK" 2>/dev/null || true
+command -v udevadm >/dev/null 2>&1 && udevadm settle --timeout=30 2>/dev/null || true
+blockdev --flushbufs "$DISK" 2>/dev/null || true
+sleep 2
+
+PART_BIOS=$(partition_dev "$DISK" 1)
+PART_ESP=$(partition_dev "$DISK" 2)
+PART_ROOT=$(partition_dev "$DISK" 3)
+
+for _i in $(seq 1 30); do
+    [ -b "$PART_ESP" ] && [ -b "$PART_ROOT" ] && break
+    sleep 0.5
+    partprobe "$DISK" 2>/dev/null || true
+done
+[ -b "$PART_ESP" ] && [ -b "$PART_ROOT" ] || die "partition device nodes did not appear"
+log "Partitions: BIOS-boot=$PART_BIOS (1 MiB, no filesystem)  ESP=$PART_ESP (512 MiB FAT32)  root=$PART_ROOT (rest, ext4)"
+fi
+if [ "$MODE" = "free-space" ]; then
+    for _i in $(seq 1 30); do
+        [ -b "$PART_ESP" ] && [ -b "$PART_ROOT" ] && break
+        sleep 0.5
+        partprobe "$DISK" 2>/dev/null || true
+    done
+    [ -b "$PART_ESP" ] && [ -b "$PART_ROOT" ] || die "new root partition device did not appear"
+    log "New root partition: $PART_ROOT; existing EFI partition reused without formatting: $PART_ESP"
+fi
+
+# ---------------------------------------------------------------------------
+# 2. Filesystems
+# ---------------------------------------------------------------------------
+
+# Ensure the kernel recognizes the selected root partition before formatting.
+blockdev --rereadpt "$DISK" 2>/dev/null || true
+command -v udevadm >/dev/null 2>&1 && udevadm settle --timeout=30 2>/dev/null || true
+sleep 1
+
+if [ "$MODE" = "whole-disk" ]; then
+    # Whole-disk mode explicitly authorizes replacing its partition table and filesystems.
+    umount "$PART_ESP" 2>/dev/null || true
+    umount "$PART_ROOT" 2>/dev/null || true
+    wipefs -a "$PART_ESP" >/dev/null 2>&1 || true
+    wipefs -a "$PART_ROOT" >/dev/null 2>&1 || true
+    [ -n "$PART_BIOS" ] && wipefs -a "$PART_BIOS" >/dev/null 2>&1 || true
+    blockdev --flushbufs "$DISK" 2>/dev/null || true
+    blockdev --flushbufs "$PART_ESP" 2>/dev/null || true
+    blockdev --flushbufs "$PART_ROOT" 2>/dev/null || true
+    sync
+    sleep 1
+    if ! mkfs.fat -F 32 -n CORESEC_ESP "$PART_ESP" >/dev/null 2>&1; then
+        die "mkfs.fat failed on ESP partition $PART_ESP (device may be busy or in use)"
+    fi
+else
+    # The shared Windows EFI partition is only mounted later; it is never wiped or formatted.
+    if findmnt -rn -S "$PART_ESP" >/dev/null 2>&1; then
+        die "EFI partition $PART_ESP became mounted; refusing to overwrite it"
+    fi
+    if findmnt -rn -S "$PART_ROOT" >/dev/null 2>&1; then
+        die "new root partition $PART_ROOT is unexpectedly mounted"
+    fi
+    wipefs -a "$PART_ROOT" >/dev/null 2>&1 || true
+    blockdev --flushbufs "$PART_ROOT" 2>/dev/null || true
+fi
+sync
+sleep 1
+
+step "format"
+# Format the new Linux root filesystem only.
+if ! mkfs.ext4 -F -L CORESEC_ROOT -m 1 "$PART_ROOT" >/dev/null 2>&1; then
+    die "mkfs.ext4 failed on root partition $PART_ROOT (device may be busy or in use — exit code 32 means the partition is still mounted or has stale signatures)"
+fi
+if [ "$MODE" = "free-space" ]; then
+    log "Formatted the new ext4 root filesystem; existing EFI filesystem preserved."
+else
+    log "Formatted FAT32 ESP and ext4 root filesystem."
+fi
+
+# ---------------------------------------------------------------------------
+# 3. Mount target
+# ---------------------------------------------------------------------------
+step "mount"
+mkdir -p "$TARGET"
+mount "$PART_ROOT" "$TARGET"
+TARGET_MOUNTED=1
+mkdir -p "$TARGET/boot/efi"
+mount "$PART_ESP" "$TARGET/boot/efi"
+EFI_MOUNTED=1
+log "Mounted root and ESP under $TARGET."
+
+# ---------------------------------------------------------------------------
+# 4. Copy the live CoreSec Linux root filesystem
+# ---------------------------------------------------------------------------
+step "copy"
+log "Copying the CoreSec Linux live root filesystem to $TARGET (this is the longest step)…"
+rsync -aHAXx --numeric-ids --stats \
+    --exclude='/proc/*' --exclude='/sys/*' --exclude='/dev/*' --exclude='/run/*' --exclude='/tmp/*' \
+    --exclude='/mnt/*' --exclude='/media/*' --exclude='/lost+found' \
+    --exclude='/home/*' --exclude='/root/*' --exclude='/boot/efi/*' \
+    --exclude='/var/cache/pacman/pkg/*' --exclude='/var/tmp/*' \
+    --exclude='/etc/coresec/live' \
+    --exclude='/etc/sudoers.d/10-coresec-live' \
+    --exclude='/etc/sddm.conf.d/10-coresec-live.conf' \
+    --exclude='/etc/systemd/system/coresec-live-init.service' \
+    --exclude='/etc/systemd/system/multi-user.target.wants/coresec-live-init.service' \
+    --exclude='/etc/systemd/system/getty@tty2.service.d' \
+    --exclude='/etc/systemd/system/getty.target.wants/getty@tty2.service' \
+    --exclude='/usr/local/bin/coresec-live-init' \
+    --exclude='/usr/local/bin/coresec-install-core' \
+    --exclude='/usr/bin/coresec-installer' \
+    --exclude='/usr/share/coresec/applications/installer' \
+    --exclude='/usr/share/applications/coresec-installer.desktop' \
+    --exclude='/etc/mkinitcpio.conf.d/archiso.conf' \
+    --exclude='/boot/grub/grub.cfg' \
+    / "$TARGET"/
+log "Root filesystem copy complete."
+
+mkdir -p "$TARGET"/{dev,proc,sys,run,tmp,home,root,boot/efi,boot/grub,etc/sudoers.d,etc/sddm.conf.d,etc/systemd/system,etc/X11/xorg.conf.d,etc/coresec,var/cache/pacman/pkg,usr/local/bin}
+chmod 1777 "$TARGET/tmp"
+
+# ---------------------------------------------------------------------------
+# 5. fstab, hostname, resolv.conf fallback
+# ---------------------------------------------------------------------------
+step "configure"
+ROOT_UUID=$(blkid -s UUID -o value "$PART_ROOT")
+ESP_UUID=$(blkid -s UUID -o value "$PART_ESP")
+[ -n "$ROOT_UUID" ] && [ -n "$ESP_UUID" ] || die "could not read filesystem UUIDs"
+cat > "$TARGET/etc/fstab" <<EOF
+# /etc/fstab — CoreSec Linux (generated by coresec-install-core)
+# <file system>                           <dir>       <type>  <options>                                                      <dump> <pass>
+UUID=$ROOT_UUID /           ext4    rw,relatime                                                    0 1
+UUID=$ESP_UUID  /boot/efi   vfat    rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro 0 2
+EOF
+
+# DNS fallback until NetworkManager takes over the connection.
+rm -f "$TARGET/etc/resolv.conf"
+cat > "$TARGET/etc/resolv.conf" <<'EOF'
+nameserver 1.1.1.1
+nameserver 9.9.9.9
+EOF
+
+# ---------------------------------------------------------------------------
+# 6. Chroot configuration script
+# ---------------------------------------------------------------------------
+cat > "$TARGET/tmp/coresec-chroot.sh" <<'CHROOT'
+#!/bin/bash
+set -euo pipefail
+export HOME=/root
+step() { printf '::step::%s\n' "$1"; }
+log()  { printf '%s\n' "$*"; }
+
+DISK="$CORESEC_DISK"
+MODE="${CORESEC_MODE:-whole-disk}"
+USERNAME="$CORESEC_USER"
+USER_PASSWORD="$CORESEC_PASS"
+ROOT_PASSWORD="$CORESEC_ROOT_PASS"
+HOSTNAME="$CORESEC_HOSTNAME"
+TZ="$CORESEC_TZ"
+LOCALE="$CORESEC_LOCALE"
+KEYMAP="$CORESEC_KEYMAP"
+
+# --- hostname / hosts
+printf '%s\n' "$HOSTNAME" > /etc/hostname
+cat > /etc/hosts <<EOF
+# Static table lookup for hostnames — CoreSec Linux
+127.0.0.1 localhost
+::1       localhost
+127.0.1.1 ${HOSTNAME}.localdomain ${HOSTNAME}
+EOF
+# Remove live hostname entry if present.
+sed -i '/coresec-live/d' /etc/hosts
+
+# --- timezone / clock
+ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime
+hwclock --systohc --utc >/dev/null 2>&1 || true
+
+# --- locale
+touch /etc/locale.gen
+LOCALE_LINE="${LOCALE} $(printf '%s' "${LOCALE#*.}" | tr '[:lower:]' '[:upper:]')"
+if ! grep -q "^${LOCALE}[[:space:]]" /etc/locale.gen; then
+    printf '%s\n' "$LOCALE_LINE" >> /etc/locale.gen
+fi
+sed -i "s/^#[[:space:]]*\\(${LOCALE//./\\.}[[:space:]][^[:space:]]*\\)/\\1/" /etc/locale.gen
+cat > /etc/locale.conf <<EOF
+LANG=$LOCALE
+EOF
+locale-gen >/dev/null
+log "Locale generated: $LOCALE"
+
+# --- console & X11 keyboard
+cat > /etc/vconsole.conf <<EOF
+KEYMAP=$KEYMAP
+EOF
+if [ -d /usr/share/kbd/keymaps ] && find /usr/share/kbd/keymaps -name "${KEYMAP}.map*" -print -quit 2>/dev/null | grep -q .; then
+    :
+else
+    log "Warning: keymap $KEYMAP not found; falling back to us for vconsole"
+    printf 'KEYMAP=us\n' > /etc/vconsole.conf
+    KEYMAP=us
+fi
+# vconsole font: terminus is optional
+if ls /usr/share/kbd/consolefonts/ter-v16n.psf* >/dev/null 2>&1; then
+    echo 'FONT=ter-v16n' >> /etc/vconsole.conf
+fi
+mkdir -p /etc/X11/xorg.conf.d
+cat > /etc/X11/xorg.conf.d/00-keyboard.conf <<EOF
+Section "InputClass"
+    Identifier "system-keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "$KEYMAP"
+EndSection
+EOF
+
+# --- make sure the standard desktop groups exist in the target database
+for g in wheel audio video optical storage network power input render users; do
+    getent group "$g" >/dev/null 2>&1 || groupadd "$g" 2>/dev/null || true
+done
+
+# --- remove live-only user and artifacts
+if id coresec >/dev/null 2>&1; then
+    userdel -r coresec >/dev/null 2>&1 || { userdel coresec >/dev/null 2>&1 || true; rm -rf /home/coresec; }
+fi
+rm -rf /home/coresec /etc/coresec/live /etc/sudoers.d/10-coresec-live \
+       /etc/sddm.conf.d/10-coresec-live.conf /etc/systemd/system/coresec-live-init.service \
+       /etc/systemd/system/multi-user.target.wants/coresec-live-init.service \
+       /etc/systemd/system/getty@tty2.service.d \
+       /etc/systemd/system/getty.target.wants/getty@tty2.service \
+       /usr/local/bin/coresec-live-init /usr/local/bin/coresec-install-core /usr/bin/coresec-installer \
+       /usr/share/coresec/applications/installer /usr/share/applications/coresec-installer.desktop \
+       /etc/mkinitcpio.conf.d/archiso.conf /boot/grub/grub.cfg /etc/machine-id 2>/dev/null || true
+
+# Give the installed system its own machine-id (never reuse the live medium's).
+if command -v systemd-machine-id-setup >/dev/null 2>&1; then
+    systemd-machine-id-setup >/dev/null 2>&1 || true
+fi
+if [ ! -s /etc/machine-id ]; then
+    od -An -N16 -tx1 /dev/urandom | tr -d ' \n' > /etc/machine-id
+fi
+chmod 0444 /etc/machine-id
+# Make sure the interactive first-boot wizard can never run on the installed system.
+ln -sfn /dev/null /etc/systemd/system/systemd-firstboot.service
+
+# Remove any lingering live autologin fragments before writing installed SDDM config.
+rm -f /etc/sddm.conf.d/10-coresec-live.conf 2>/dev/null || true
+
+# --- create the new desktop user
+useradd -m -s /bin/zsh -c "CoreSec Linux User" \
+    -G wheel,audio,video,optical,storage,network,power,input,render,users "$USERNAME"
+printf '%s:%s\n' "$USERNAME" "$USER_PASSWORD" | chpasswd
+printf 'root:%s\n' "$ROOT_PASSWORD" | chpasswd
+mkdir -p "/home/$USERNAME/Desktop" "/home/$USERNAME/Documents" "/home/$USERNAME/Downloads" "/home/$USERNAME/.config/coresec"
+chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
+# Installed systems may auto-lock normally.
+cat > "/home/$USERNAME/.config/kscreenlockerrc" <<'EOF'
+[Daemon]
+Autolock=true
+LockOnResume=true
+AutolockTimeout=600
+EOF
+chown "$USERNAME:$USERNAME" "/home/$USERNAME/.config/kscreenlockerrc"
+log "Created user $USERNAME with zsh shell and wheel membership."
+
+# --- sudo: require the user's password on installed systems
+mkdir -p /etc/sudoers.d
+cat > /etc/sudoers.d/10-coresec <<'EOF'
+# CoreSec Linux — wheel administrators authenticate with their own password.
+%wheel ALL=(ALL:ALL) ALL
+EOF
+chmod 0440 /etc/sudoers.d/10-coresec
+visudo -cf /etc/sudoers.d/10-coresec >/dev/null 2>&1 || true
+
+# --- SDDM: keep CoreSec theme, never autologin installed systems
+rm -f /etc/sddm.conf.d/10-coresec-live.conf
+cat > /etc/sddm.conf.d/00-coresec-theme.conf <<'EOF'
+[Theme]
+Current=coresec
+
+[General]
+HaltCommand=/usr/bin/systemctl poweroff
+RebootCommand=/usr/bin/systemctl reboot
+Numlock=on
+EOF
+# Clear any [Autologin] sections left in sddm config fragments.
+for f in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do
+    [ -f "$f" ] || continue
+    sed -i '/^\[Autologin\]/,/^\[/ { /^\[Autologin\]/d; /^\[/!d; }' "$f" 2>/dev/null || true
+done
+
+# --- systemd services
+systemctl enable sddm.service NetworkManager.service bluetooth.service fstrim.timer >/dev/null 2>&1 || true
+systemctl disable power-profiles-daemon.service >/dev/null 2>&1 || true
+systemctl enable power-profiles-daemon.service >/dev/null 2>&1 || true
+ln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
+ln -sf /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target
+# Console login fallback remains available on TTY2+ without autologin.
+
+# --- initramfs (without archiso hooks)
+rm -f /etc/mkinitcpio.conf.d/archiso.conf
+grep -q '^COMPRESSION=' /etc/mkinitcpio.conf 2>/dev/null || true
+if [ ! -f /etc/mkinitcpio.d/linux.preset ]; then
+    cat > /etc/mkinitcpio.d/linux.preset <<'EOF'
+ALL_config="/etc/mkinitcpio.conf"
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default' 'fallback')
+default_image="/boot/initramfs-linux.img"
+fallback_image="/boot/initramfs-linux-fallback.img"
+fallback_options="-S autodetect"
+EOF
+fi
+mkinitcpio -P || log "WARNING: mkinitcpio -P returned non-zero; initramfs may be incomplete"
+log "Initramfs regenerated."
+
+# --- GRUB theme + fonts
+step "bootloader"
+mkdir -p /boot/grub/themes/coresec /boot/grub/fonts
+if [ -d /usr/share/grub/themes/coresec ]; then
+    cp -a /usr/share/grub/themes/coresec/. /boot/grub/themes/coresec/
+fi
+gen_font() {
+    local name="$1" size="$2" ttf="$3"
+    [ -r "$ttf" ] || return 0
+    grub-mkfont -s "$size" -n "$name" -o "/boot/grub/themes/coresec/${name}.pf2" "$ttf" >/dev/null 2>&1 || true
+    [ -f "/boot/grub/themes/coresec/${name}.pf2" ] && cp -f "/boot/grub/themes/coresec/${name}.pf2" "/boot/grub/fonts/${name}.pf2"
+}
+DEJAVU_DIR=/usr/share/fonts/TTF
+gen_font "DejaVu Sans Bold 22" 22 "$DEJAVU_DIR/DejaVuSans-Bold.ttf"
+gen_font "DejaVu Sans Regular 22" 22 "$DEJAVU_DIR/DejaVuSans.ttf"
+gen_font "Inter Regular 14" 14 /usr/share/fonts/coresec/Inter.ttf
+gen_font "Inter Regular 12" 12 /usr/share/fonts/coresec/Inter.ttf
+gen_font "JetBrains Mono Regular 16" 16 /usr/share/fonts/coresec/JetBrainsMono.ttf
+cp -f /usr/share/grub/themes/coresec/background.png /boot/grub/themes/coresec/background.png 2>/dev/null || true
+
+# Make grub-mkconfig load the CoreSec theme fonts (GRUB only auto-loads unicode.pf2).
+cat > /etc/grub.d/09_coresec_fonts <<'EOF'
+#!/bin/sh
+cat <<'FONTS'
+loadfont "($root)/boot/grub/themes/coresec/DejaVu Sans Bold 22.pf2"
+loadfont "($root)/boot/grub/themes/coresec/DejaVu Sans Regular 22.pf2"
+loadfont "($root)/boot/grub/themes/coresec/Inter Regular 14.pf2"
+loadfont "($root)/boot/grub/themes/coresec/Inter Regular 12.pf2"
+loadfont "($root)/boot/grub/themes/coresec/JetBrains Mono Regular 16.pf2"
+FONTS
+EOF
+chmod 755 /etc/grub.d/09_coresec_fonts
+
+# --- GRUB bootloader: free-space installs avoid BIOS and fallback paths
+ESP_OK=0
+UEFI_OK=0
+BIOS_OK=0
+if [ "$MODE" = "free-space" ]; then
+    [ -d /sys/firmware/efi ] || { log "ERROR: free-space install requires UEFI boot mode"; exit 21; }
+    if ! mountpoint -q /sys/firmware/efi/efivars 2>/dev/null; then
+        mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null || true
+    fi
+    if grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CoreSec --recheck; then
+        UEFI_OK=1
+        ESP_OK=1
+    elif grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CoreSec --no-nvram --recheck; then
+        UEFI_OK=1
+        ESP_OK=1
+    else
+        log "ERROR: UEFI grub-install failed; existing EFI files were not intentionally removed"
+        exit 21
+    fi
+else
+ESP_OK=0
+UEFI_OK=0
+BIOS_OK=0
+if [ -d /sys/firmware/efi ]; then
+    # Ensure efivarfs is available for UEFI grub-install (needed on some hypervisors).
+    if [ -d /sys/firmware/efi ] && ! mountpoint -q /sys/firmware/efi/efivars 2>/dev/null; then
+
+        mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null || true
+
+    fi
+
+    if grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CoreSec --recheck; then
+        UEFI_OK=1
+        ESP_OK=1
+    elif grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=CoreSec --no-nvram --recheck; then
+        UEFI_OK=1
+        ESP_OK=1
+    else
+        log "ERROR: UEFI grub-install failed on UEFI-booted system"
+        exit 21
+    fi
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram --recheck >/dev/null 2>&1 || true
+fi
+
+if grub-install --target=i386-pc --boot-directory=/boot "$DISK" --recheck; then
+    BIOS_OK=1
+else
+    log "Warning: BIOS grub-install failed (UEFI_OK=$UEFI_OK)"
+fi
+
+if [ "$UEFI_OK" != 1 ]; then
+    # BIOS-booted install: also populate the ESP with a removable UEFI fallback so the disk boots on UEFI too.
+    if grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram --recheck >/dev/null 2>&1; then
+        UEFI_OK=1
+        ESP_OK=1
+    fi
+fi
+
+if [ "$BIOS_OK" != 1 ] && [ "$UEFI_OK" != 1 ]; then
+    log "ERROR: no bootloader could be installed"
+    exit 22
+fi
+
+
+fi
+
+# --- GRUB configuration
+if [ "$MODE" = "free-space" ]; then
+    if grep -q '^GRUB_DISABLE_OS_PROBER=' /etc/default/grub; then
+        sed -i 's/^GRUB_DISABLE_OS_PROBER=.*/GRUB_DISABLE_OS_PROBER=false/' /etc/default/grub
+    else
+        printf '\nGRUB_DISABLE_OS_PROBER=false\n' >> /etc/default/grub
+    fi
+    grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || log "WARNING: grub-mkconfig returned non-zero; Windows may need selecting from firmware"
+else
+    GRUB_DISABLE_OS_PROBER=true grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || log "WARNING: grub-mkconfig returned non-zero; boot menu may be minimal"
+    # The fallback path is only replaced on an explicitly selected whole disk.
+    [ -f /boot/efi/EFI/BOOT/grub.cfg ] && cp -f /boot/grub/grub.cfg /boot/efi/EFI/BOOT/grub.cfg || true
+fi
+log "Bootloader installed: UEFI=$UEFI_OK BIOS=$BIOS_OK; grub.cfg written."
+
+# --- final cleanup in target
+rm -f /tmp/coresec-chroot.sh
+sync
+log "Chroot configuration complete."
+CHROOT
+
+chmod 755 "$TARGET/tmp/coresec-chroot.sh"
+
+# Bind virtual filesystems for chroot operations (mkinitcpio, grub-install, systemctl).
+CHROOT_READY=1
+mount --bind /dev "$TARGET/dev"
+mount -t proc proc "$TARGET/proc"
+mount --bind /sys "$TARGET/sys"
+mount --bind /run "$TARGET/run"
+
+env \
+    CORESEC_DISK="$DISK" \
+    CORESEC_MODE="$MODE" \
+    CORESEC_USER="$USERNAME" \
+    CORESEC_PASS="$USER_PASSWORD" \
+    CORESEC_ROOT_PASS="$ROOT_PASSWORD" \
+    CORESEC_HOSTNAME="$HOSTNAME" \
+    CORESEC_TZ="$TZ" \
+    CORESEC_LOCALE="$LOCALE" \
+    CORESEC_KEYMAP="$KEYMAP" \
+    chroot "$TARGET" /bin/bash /tmp/coresec-chroot.sh
+
+# Remove target-side bind mounts before the overall unmount.
+for d in "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run"; do
+    mountpoint -q "$d" && umount "$d" || true
+done
+CHROOT_READY=0
+
+sync
+umount "$TARGET/boot/efi" || true
+EFI_MOUNTED=0
+umount "$TARGET" || true
+TARGET_MOUNTED=0
+step "done"
+ELAPSED=$(( $(date +%s) - SCRIPT_START_TS ))
+log "CoreSec Linux was installed successfully on $DISK in ${ELAPSED}s."
+log "Remove the installation medium and reboot into your new CoreSec Linux desktop."
+exit 0

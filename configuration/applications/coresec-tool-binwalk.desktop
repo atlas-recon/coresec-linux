@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Binwalk
+GenericName=Binwalk
+Comment=Firmware analysis — identify and extract embedded file systems
+Exec=zsh -c "binwalk --help 2>&1 | head -40; echo; echo Tip: binwalk -e firmware.bin; exec zsh"
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=binwalk;firmware;extract;forensics;reverse;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=binwalk;firmware;extract;forensics;reverse;
+X-CoreSec-Tool=true
+X-CoreSec-Category=forensics
+X-CoreSec-Package=binwalk

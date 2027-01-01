@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=GDB
+GenericName=GDB
+Comment=GNU debugger — binary analysis and exploit development
+Exec=zsh -c "gdb --version | head -2; echo; echo Try: gdb ./program; echo With pwndbg/GEF style workflows: gdb -q ./program; exec zsh"
+Icon=applications-development
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=gdb;debugger;binary;exploit;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=gdb;debugger;binary;exploit;
+X-CoreSec-Tool=true
+X-CoreSec-Category=exploitation
+X-CoreSec-Package=gdb

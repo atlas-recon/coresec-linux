@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Metasploit Framework
+GenericName=Metasploit Framework
+Comment=Penetration testing framework — msfconsole, modules, payloads and handlers
+Exec=msfconsole
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=metasploit;msfconsole;exploit;payload;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=metasploit;msfconsole;exploit;payload;
+X-CoreSec-Tool=true
+X-CoreSec-Category=exploitation
+X-CoreSec-Package=metasploit

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Virtual Machine Manager
+GenericName=Virtual Machine Manager
+Comment=virt-manager — manage KVM/QEMU virtual machines and labs
+Exec=virt-manager
+Icon=virt-manager
+Terminal=false
+Categories=Security;Network;Development;Utility;
+Keywords=virt-manager;libvirt;kvm;vm;lab;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=virt-manager;libvirt;kvm;vm;lab;
+X-CoreSec-Tool=true
+X-CoreSec-Category=development
+X-CoreSec-Package=virt

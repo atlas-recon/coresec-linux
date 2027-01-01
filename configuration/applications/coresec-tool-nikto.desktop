@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Nikto
+GenericName=Nikto
+Comment=Web server scanner — misconfigurations, outdated software and dangerous files
+Exec=zsh -c "nikto -Help 2>&1 | head -60; echo; echo Tip: nikto -h http://target; exec zsh"
+Icon=utilities-terminal
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=nikto;web;server;scanner;vulnerability;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=nikto;web;server;scanner;vulnerability;
+X-CoreSec-Tool=true
+X-CoreSec-Category=web-security
+X-CoreSec-Package=nikto

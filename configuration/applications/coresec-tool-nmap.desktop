@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Nmap
+GenericName=Nmap
+Comment=Network exploration and security auditing — run nmap --help in the console for options
+Exec=zsh -c "nmap --help; echo; echo Tip: sudo nmap -sV -O -T4 <target>; exec zsh"
+Icon=network-wired
+Terminal=true
+Categories=Hacking;Security;Network;Development;Utility;
+Keywords=nmap;port;scan;host;discovery;
+StartupNotify=true
+StartupWMClass=coresec
+X-KDE-StartupNotify=true
+X-KDE-Keywords=nmap;port;scan;host;discovery;
+X-CoreSec-Tool=true
+X-CoreSec-Category=information-gathering
+X-CoreSec-Package=nmap

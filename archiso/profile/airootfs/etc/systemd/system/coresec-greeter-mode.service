@@ -1,0 +1,17 @@
+[Unit]
+Description=CoreSec live greeter mode (boot parameter coresec.greeter)
+Documentation=man:sddm(1)
+# Diagnostic / demo switch for the live medium: add `coresec.greeter` to the kernel
+# command line (GRUB: press "e") to skip the live autologin and show the CoreSec
+# SDDM login / lock screen before anyone signs in. Normal boots are unaffected.
+ConditionKernelCommandLine=coresec.greeter
+ConditionPathExists=/etc/sddm.conf.d/10-coresec-live.conf
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=no
+ExecStart=/usr/bin/rm -f /etc/sddm.conf.d/10-coresec-live.conf
+
+[Install]
+WantedBy=multi-user.target
