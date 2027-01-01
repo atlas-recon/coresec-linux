@@ -42,6 +42,12 @@ jobs:
           install -m 644 "$package" "$package.sig" "$repo_dir/"
           chown -R builder:builder /tmp/pacman-repo
           runuser -u builder -- env GNUPGHOME=/home/builder/.gnupg repo-add -s -k "$fingerprint" "$repo_dir/coresec.db.tar.gz" "$repo_dir/$(basename "$package")"
+          for link in coresec.db coresec.db.sig coresec.files coresec.files.sig; do
+            if [ -L "$repo_dir/$link" ]; then
+              cp -L "$repo_dir/$link" "$repo_dir/$link.real"
+              mv -f "$repo_dir/$link.real" "$repo_dir/$link"
+            fi
+          done
           for old in "$repo_dir"/coresec-release-*.pkg.tar.zst; do
             [ -e "$old" ] || continue
             [ "$old" = "$repo_dir/$(basename "$package")" ] || rm -f "$old" "$old.sig"
