@@ -46,8 +46,8 @@ jobs:
             [ -e "$old" ] || continue
             [ "$old" = "$repo_dir/$(basename "$package")" ] || rm -f "$old" "$old.sig"
           done
-          git -C /tmp/pacman-repo config user.name "github-actions[bot]"
-          git -C /tmp/pacman-repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C /tmp/pacman-repo add -f coresec
-          git -C /tmp/pacman-repo commit -m "Publish $(basename "$package")"
-          git -C /tmp/pacman-repo push origin pacman-repo
+          runuser -u builder -- git -C /tmp/pacman-repo config user.name "github-actions[bot]"
+          runuser -u builder -- git -C /tmp/pacman-repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          runuser -u builder -- git -C /tmp/pacman-repo add -f coresec
+          runuser -u builder -- git -C /tmp/pacman-repo commit -m "Publish $(basename "$package")"
+          runuser -u builder -- git -C /tmp/pacman-repo push origin pacman-repo
