@@ -92,6 +92,8 @@ updates CoreSec desktop code and Arch packages together. For a normal package su
 as Git, use `sudo pacman -Syu git` (or update first, then `sudo pacman -S git`);
 avoid `pacman -Sy <package>` partial upgrades.
 
+For an already-installed older image, fetch and inspect `scripts/enable-coresec-updates.sh` from this repository, then run it with `sudo bash`. It verifies the pinned signing-key fingerprint, configures official mirrors and the signed CoreSec feed, then performs a full update and installs `coresec-release`.
+
 ## Documentation
 
 * [Architecture](documentation/architecture.md)
