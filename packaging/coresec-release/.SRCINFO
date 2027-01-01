@@ -1,6 +1,6 @@
 pkgbase = coresec-release
 	pkgdesc = CoreSec Linux desktop applications, branding and Plasma assets
-	pkgver = 1.1.1
+	pkgver = 1.1.2
 	pkgrel = 1
 	url = https://github.com/atlas-recon/coresec-linux
 	arch = any

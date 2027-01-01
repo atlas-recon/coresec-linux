@@ -3,11 +3,26 @@ name: Publish CoreSec pacman repository
 on:
   workflow_dispatch:
   push:
-    tags:
-      - "coresec-v*"
+    branches:
+      - main
+    paths:
+      - "applications/**"
+      - "branding/**"
+      - "configuration/**"
+      - "documentation/**"
+      - "icons/**"
+      - "packaging/**"
+      - "scripts/**"
+      - "themes/**"
+      - "wallpapers/**"
+      - "README.md"
 
 permissions:
   contents: write
+
+concurrency:
+  group: coresec-pacman-repository
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -33,13 +48,20 @@ jobs:
           printf '%s' "$CORESEC_GPG_PRIVATE_KEY" | runuser -u builder -- env GNUPGHOME=/home/builder/.gnupg gpg --batch --import
           runuser -u builder -- env GNUPGHOME=/home/builder/.gnupg gpg --batch --list-secret-keys "$fingerprint" >/dev/null
           chown -R builder:builder "$GITHUB_WORKSPACE"
-          runuser -u builder -- env GNUPGHOME=/home/builder/.gnupg bash -lc "cd '$GITHUB_WORKSPACE/packaging/coresec-release' && makepkg --sign --key '$fingerprint' --noconfirm --cleanbuild"
+          pkgbuild="$GITHUB_WORKSPACE/packaging/coresec-release/PKGBUILD"
+          sed -i "s/^pkgrel=.*/pkgrel=${GITHUB_RUN_NUMBER}/" "$pkgbuild"
+          runuser -u builder -- env GNUPGHOME=/home/builder/.gnupg bash -lc "cd '$GITHUB_WORKSPACE/packaging/coresec-release' && makepkg --printsrcinfo > .SRCINFO && makepkg --sign --key '$fingerprint' --noconfirm --cleanbuild"
           package="$(find "$GITHUB_WORKSPACE/packaging/coresec-release" -maxdepth 1 -type f -name 'coresec-release-*.pkg.tar.zst' -print -quit)"
           test -n "$package"
           git clone --single-branch --branch pacman-repo "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/pacman-repo
           repo_dir=/tmp/pacman-repo/coresec/os/x86_64
           install -d "$repo_dir"
           install -m 644 "$package" "$package.sig" "$repo_dir/"
+          for old in "$repo_dir"/coresec-release-*.pkg.tar.zst; do
+            [ -e "$old" ] || continue
+            [ "$old" = "$repo_dir/$(basename "$package")" ] || rm -f "$old" "$old.sig"
+          done
+          rm -f "$repo_dir"/coresec.db* "$repo_dir"/coresec.files*
           chown -R builder:builder /tmp/pacman-repo
           runuser -u builder -- env GNUPGHOME=/home/builder/.gnupg repo-add -s -k "$fingerprint" "$repo_dir/coresec.db.tar.gz" "$repo_dir/$(basename "$package")"
           for link in coresec.db coresec.db.sig coresec.files coresec.files.sig; do
@@ -47,10 +69,6 @@ jobs:
               cp -L "$repo_dir/$link" "$repo_dir/$link.real"
               mv -f "$repo_dir/$link.real" "$repo_dir/$link"
             fi
-          done
-          for old in "$repo_dir"/coresec-release-*.pkg.tar.zst; do
-            [ -e "$old" ] || continue
-            [ "$old" = "$repo_dir/$(basename "$package")" ] || rm -f "$old" "$old.sig"
           done
           runuser -u builder -- git -C /tmp/pacman-repo config user.name "github-actions[bot]"
           runuser -u builder -- git -C /tmp/pacman-repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -94,6 +94,8 @@ avoid `pacman -Sy <package>` partial upgrades.
 
 For an already-installed older image, fetch and inspect `scripts/enable-coresec-updates.sh` from this repository, then run it with `sudo bash`. It verifies the pinned signing-key fingerprint, configures official mirrors and the signed CoreSec feed, then performs a full update and installs `coresec-release`.
 
+Pushes to `main` that change CoreSec apps, branding, configuration, themes, or release packaging automatically build and sign a newer `coresec-release` package and publish it to the pacman feed. On systems with the release package installed, `sudo pacman -Syu` picks up those desktop updates. Kernel, base Arch packages, and installer-only changes still require a new ISO.
+
 ## Documentation
 
 * [Architecture](documentation/architecture.md)
