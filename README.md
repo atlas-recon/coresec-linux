@@ -83,6 +83,15 @@ existing partitions. Test in a VM first.
 For package installs, use a full transaction such as `sudo pacman -Syu git`; avoid
 `pacman -Sy <package>` partial upgrades.
 
+## Package updates
+
+The ISO configures official Arch Linux mirrors plus a signed CoreSec pacman
+repository. On an installed CoreSec 1.1 system, install the CoreSec release
+payload once with `sudo pacman -Syu coresec-release`; afterward `sudo pacman -Syu`
+updates CoreSec desktop code and Arch packages together. For a normal package such
+as Git, use `sudo pacman -Syu git` (or update first, then `sudo pacman -S git`);
+avoid `pacman -Sy <package>` partial upgrades.
+
 ## Documentation
 
 * [Architecture](documentation/architecture.md)

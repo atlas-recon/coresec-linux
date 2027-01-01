@@ -170,12 +170,14 @@ colours, 6 % opacity).
 
 * **Files:** `coresec-files` / Dolphin with standard Arch file operations,
   archive support (Ark), image previews (Gwenview), terminal panel and Places.
-* **Updates and packages:** Update Manager or `sudo pacman -Syu`. Install a
-  package with a full transaction, for example `sudo pacman -Syu git` (or update
-  first, then `sudo pacman -S git`). Avoid `pacman -Sy git`: syncing databases
-  without upgrading the system can create an unsupported partial upgrade. The
-  ISO configures the official Arch geo mirror directly; pacman verifies package
-  signatures (`SigLevel = Required DatabaseOptional`).
+* **Updates and packages:** The ISO configures official Arch mirrors and the
+  signed CoreSec repository. Install CoreSec's updateable desktop payload once
+  with `sudo pacman -Syu coresec-release`; thereafter `sudo pacman -Syu` updates
+  CoreSec and Arch packages together. Install ordinary packages with a full
+  transaction such as `sudo pacman -Syu git` (or update first, then
+  `sudo pacman -S git`). Avoid `pacman -Sy git`, which can leave an unsupported
+  partial-upgrade state. Pacman verifies signatures (`SigLevel = Required
+  DatabaseOptional`).
 * **Networking / Bluetooth / Audio / Display / Power:** standard
   NetworkManager, BlueZ, PipeWire/PipeWire-Pulse/WirePlumber, KDE KScreen and
   power-profiles-daemon. They remain accessible through Plasma applets,
