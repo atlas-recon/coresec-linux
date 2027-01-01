@@ -34,7 +34,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install build tools
-        run: pacman -Syu --noconfirm base-devel git gnupg rsync
+        run: pacman -Syu --noconfirm base-devel git gnupg rsync python-pillow
       - name: Build and sign CoreSec package
         env:
           CORESEC_GPG_PRIVATE_KEY: ${{ secrets.CORESEC_GPG_PRIVATE_KEY }}
