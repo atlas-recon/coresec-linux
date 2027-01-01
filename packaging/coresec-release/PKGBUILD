@@ -5,7 +5,7 @@ pkgdesc="CoreSec Linux desktop applications, branding and Plasma assets"
 arch=('any')
 url="https://github.com/atlas-recon/coresec-linux"
 license=('unknown')
-depends=('bash' 'rsync')
+depends=('bash' 'rsync' 'python-pillow')
 install="$pkgname.install"
 options=('!strip')
 

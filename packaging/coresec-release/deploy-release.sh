@@ -53,8 +53,18 @@ install -m 644 "$ROOT"/branding/fonts/Inter.ttf "$ROOT"/branding/fonts/JetBrains
     "$ROOT"/branding/fonts/SpaceGrotesk.ttf "$ROOT"/branding/fonts/OFL-Inter.txt \
     "$ROOT"/branding/fonts/OFL-JetBrainsMono.txt "$ROOT"/branding/fonts/OFL-SpaceGrotesk.txt \
     /usr/share/fonts/coresec/
-rsync -a --delete "$ROOT/wallpapers/static/" /usr/share/backgrounds/coresec/
-rsync -a --delete "$ROOT/wallpapers/static/" /usr/share/wallpapers/CoreSec/
+rsync -a --delete --delete-excluded --include='coresec-landscape.jpg' --include='coresec-lock*' --exclude='*' \
+    "$ROOT/wallpapers/static/" /usr/share/backgrounds/coresec/
+rsync -a --delete --delete-excluded --include='coresec-landscape.jpg' --exclude='*' \
+    "$ROOT/wallpapers/static/" /usr/share/wallpapers/CoreSec/
+install -Dm644 "$ROOT/configuration/browser/firefox-policies.json" \
+    /usr/lib/firefox/distribution/policies.json
+install -Dm644 "$ROOT/configuration/browser/chromium-policies.json" \
+    /etc/chromium/policies/managed/coresec-video.json
+install -Dm644 "$ROOT/configuration/browser/chromium-policies.json" \
+    /etc/opt/chrome/policies/managed/coresec-video.json
+install -Dm644 "$ROOT/configuration/browser/chromium-policies.json" \
+    /etc/brave/policies/managed/coresec-video.json
 
 sync_tree "$ROOT/themes/plasma/look-and-feel/org.coresec.aurora" /usr/share/plasma/look-and-feel/org.coresec.aurora
 sync_tree "$ROOT/themes/plasma/layout-templates/org.coresec.aurora.desktop" /usr/share/plasma/layout-templates/org.coresec.aurora.desktop

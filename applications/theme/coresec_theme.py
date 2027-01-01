@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CoreSec Theme Manager — original wallpapers, colour schemes and the CoreSec Glass global theme."""
+"""CoreSec Theme Manager — the bundled wallpaper, colour schemes and the CoreSec Glass global theme."""
 from __future__ import annotations
 
 import json
@@ -23,13 +23,7 @@ from corelib.coresec_ui import (  # noqa: E402
 WALLPAPER_DIRS = [Path("/usr/share/backgrounds/coresec"), Path(__file__).resolve().parents[2] / "wallpapers" / "static"]
 
 WALLPAPERS = [
-    ("coresec-landscape.jpg", "CoreSec Landscape", "Real mountain/tundra landscape — the default CoreSec desktop."),
-    ("coresec-earth.png", "CoreSec Earth", "Neutral pearl-glass planet horizon with the smoky CoreSec lockup (alternative CoreSec wallpaper)."),
-    ("coresec-orbital.jpg", "CoreSec Orbital", "Early dark CoreSec composition with orbit rings (legacy extra wallpaper)."),
-    ("coresec-minimal.png", "Minimal Black", "Quiet, centred CoreSec logo on deep black with a subtle glow."),
-    ("coresec-neon-abstract.png", "Abstract Ribbons", "Flowing light ribbons for a bold, modern desktop (legacy extra wallpaper)."),
-    ("coresec-letter-rain.png", "Letter Rain", "Falling letters and code characters (static artwork)."),
-    ("coresec-professional-light.png", "Clean Professional Light", "Bright, airy layout with restrained brand accents — ideal for daytime work."),
+    ("coresec-landscape.jpg", "CoreSec Landscape", "The single bundled CoreSec desktop wallpaper."),
 ]
 
 # Living wallpapers were retired in round 2: the desktop now uses the static
@@ -235,7 +229,7 @@ class ThemeWindow(CoreSecWindow):
             "Theme Manager",
             "CORESEC APPEARANCE",
             "Theme Manager",
-            "Original CoreSec wallpapers and colour schemes, applied through real KDE Plasma tools.",
+            "The CoreSec Landscape wallpaper and colour schemes, applied through real KDE Plasma tools.",
         )
         self.status = make_label("Ready.", "Dim", 6, wrap=True)
         self._build_wallpapers()
@@ -263,7 +257,7 @@ class ThemeWindow(CoreSecWindow):
             self._apply(ok, msg)
             if ok:
                 self._write_state(filename)
-        tag = "ANIMATED OPTION" if filename == "coresec-letter-rain.png" else "ORIGINAL"
+        tag = "CORESEC DEFAULT" if filename == "coresec-landscape.jpg" else "WALLPAPER"
         return ThemeCard(title, blurb, path, "Apply wallpaper", do_apply, tag)
 
     def _write_state(self, filename: str):
@@ -282,7 +276,7 @@ class ThemeWindow(CoreSecWindow):
         root = QVBoxLayout()
         root.setSpacing(12)
         note = make_label(
-            "CoreSec wallpapers: CoreSec Landscape (cherry-blossom sunset) is the default; the others are optional extras. Select one to apply it to every Plasma desktop.",
+            "CoreSec Landscape is the single bundled desktop wallpaper. Select it to restore the default on every Plasma desktop.",
             "CardSub", wrap=True)
         root.addWidget(note)
         grid = QGridLayout()
@@ -303,9 +297,7 @@ class ThemeWindow(CoreSecWindow):
         intro = Card(margins=(18, 14, 18, 14), spacing=5, hi=True)
         intro.set_header("Static liquid glass wallpaper", "The desktop always uses a crisp static image")
         intro.v.addWidget(make_label(
-            "The desktop background uses the static CoreSec Landscape wallpaper (cherry-blossom sunset) by default so the liquid-glass "
-            "panels stay sharp and the wallpaper switching stays dependable. Choose CoreSec Landscape or any extra wallpaper on the "
-            "Wallpapers page; panel transparency and blur are adjusted on the Glass page of CoreSec Customization Center.", "CardSub", wrap=True))
+            "The desktop uses one static CoreSec Landscape wallpaper for dependable rendering. Use the Customization Center to choose a personal image; panel transparency and blur are adjusted on its Glass page.", "CardSub", wrap=True))
         root.addWidget(intro)
         root.addStretch(1)
         self.dynamic_page = self.scroll_page(root)
@@ -386,7 +378,7 @@ class ThemeWindow(CoreSecWindow):
         g.set_header("CoreSec Glass global theme", "Plasma look and feel · colour scheme · icons · cursor · splash · panel layout")
         g.v.addWidget(make_label(
             "The complete CoreSec desktop: a floating top bar with the CoreSec launcher, the compact round CoreSec dock pill, the CoreSec "
-            "icon and cursor themes, the neutral pearl/smoke-glass colour scheme, the custom CoreSec splash and the static CoreSec Earth "
+            "icon and cursor themes, the neutral pearl/smoke-glass colour scheme, the custom CoreSec splash and the static CoreSec Landscape "
             "wallpaper. Applying the global theme resets the panels to the CoreSec default layout, which is the best way to restore the "
             "intended desktop.", "CardSub", wrap=True))
         row = QHBoxLayout()
@@ -407,7 +399,7 @@ class ThemeWindow(CoreSecWindow):
         info = Card(margins=(18, 16, 18, 16), spacing=8)
         info.set_header("What is installed", "Files shipped by CoreSec Linux")
         desc = (
-            "  Wallpapers in /usr/share/backgrounds/coresec (default: coresec-landscape.jpg)\n"
+            "  CoreSec Landscape desktop wallpaper in /usr/share/wallpapers/CoreSec; lock-screen artwork in /usr/share/backgrounds/coresec\n"
             "  CoreSec Aurora & Daylight neutral Plasma colour schemes\n"
             "  CoreSec icon theme (applications + places) and custom CoreSec cursors\n"
             "  Space Grotesk, Inter and JetBrains Mono fonts\n"

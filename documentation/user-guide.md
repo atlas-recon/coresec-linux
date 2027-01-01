@@ -18,12 +18,11 @@
     Manager, System Monitor, Update Manager.
   * Window task list, digital clock, virtual-desktop pager, system tray and
     show-desktop.
-* **Living wallpaper:** the `org.coresec.dynamic` plugin draws the original CoreSec
-  orbital artwork and layers a soft violet/neon aurora glow, pulsing rings around
-  the CoreSec emblem, floating CoreSec letters and drifting violet/green
-  particles. Wallpaper settings (right-click desktop → *Configure Desktop and
-  Wallpaper*) can switch style to **Aurora**, **Pulse** or **Letter Rain** and
-  adjust intensity, glow, particles, letters and emblem pulse.
+* **Desktop wallpaper:** CoreSec Landscape is the single bundled desktop
+  background. In CoreSec Customization Center, choose a personal or
+  picture-of-the-day image; CoreSec makes a display-sized local copy (up to
+  3840×2160) before applying it, keeping oversized source images from being
+  decoded directly by Plasma. Lock-screen wallpaper is configured separately.
 * **CoreSec icons and cursors** are selected in Plasma settings; the CoreSec
   cursor theme includes an animated busy spinner.
 * **Splash screen:** the CoreSec Aurora splash shows the real CoreSec emblem,
@@ -76,7 +75,7 @@ unreachable, it reports the real error.
 
 ### CoreSec Theme Manager (`coresec-theme`)
 Applies CoreSec look-and-feel pieces through standard Plasma tools and config:
-wallpapers in `/usr/share/backgrounds/coresec`, dynamic wallpaper styles and
+the bundled CoreSec Landscape wallpaper, dynamic visual effects and
 intensity, colour schemes `CoreSecAurora` / `CoreSecDaylight` (dark and light),
 CoreSec icon and cursor themes, Konsole profile, and quick switching between the
 dark Aurora palette and the Daylight palette. Changes are stored in your user

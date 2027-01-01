@@ -130,10 +130,11 @@ install -m 644 "$ROOT/branding/fonts/Inter.ttf" "$ROOT/branding/fonts/JetBrainsM
     "$ROOT/branding/fonts/SpaceGrotesk.ttf" "$ROOT/branding/fonts/OFL-Inter.txt" \
     "$ROOT/branding/fonts/OFL-JetBrainsMono.txt" "$ROOT/branding/fonts/OFL-SpaceGrotesk.txt" \
     "$AI/usr/share/fonts/coresec/"
-install -m 644 "$ROOT"/wallpapers/static/* "$AI/usr/share/backgrounds/coresec/"
-# Also expose the wallpapers under the generic backgrounds directory used by KDE.
+install -m 644 "$ROOT/wallpapers/static/coresec-landscape.jpg" "$AI/usr/share/backgrounds/coresec/"
+install -m 644 "$ROOT"/wallpapers/static/coresec-lock* "$AI/usr/share/backgrounds/coresec/"
+# Expose only the selected desktop wallpaper in Plasma's wallpaper collection.
 install -d -m 755 "$AI/usr/share/wallpapers/CoreSec"
-install -m 644 "$ROOT/wallpapers/static/"* "$AI/usr/share/wallpapers/CoreSec/"
+install -m 644 "$ROOT/wallpapers/static/coresec-landscape.jpg" "$AI/usr/share/wallpapers/CoreSec/"
 
 step "Staging Plasma, SDDM, Konsole and GRUB themes"
 # Plasma colour schemes

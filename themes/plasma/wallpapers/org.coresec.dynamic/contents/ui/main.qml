@@ -72,6 +72,8 @@ WallpaperItem {
         anchors.fill: parent
         visible: root.baseImage.length > 0 && status !== Image.Error
         source: root.resolveImage(root.baseImage)
+        sourceSize.width: Math.min(3840, Math.ceil(root.width * 1.5))
+        sourceSize.height: Math.min(2160, Math.ceil(root.height * 1.5))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true

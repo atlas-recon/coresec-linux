@@ -7,7 +7,7 @@ Public source repository: [atlas-recon/coresec-linux](https://github.com/atlas-r
 CoreSec Linux is a complete, bootable Arch Linux based desktop distribution by
 **CoreSec Solutions**. It boots to a fully branded **KDE Plasma 6 (Wayland)**
 desktop — boot loader, splash, SDDM login, Plasma shell, icons, cursors, fonts,
-wallpapers, window decorations, Konsole, notifications and apps — and ships with
+wallpaper, window decorations, Konsole, notifications and apps — and ships with
 a branded graphical installer and a family of real PyQt6 CoreSec applications.
 
 Everything underneath is genuine Arch Linux: pacman, systemd, NetworkManager,
@@ -21,10 +21,10 @@ PipeWire, BlueZ, udisks2, KDE Plasma, SDDM and GRUB. Nothing is simulated.
 * **CoreSec Aurora desktop theme** — Plasma global theme, colour schemes
   (Aurora dark / Daylight light), layout template, splash screen, SDDM login
   theme, Konsole colours, CoreSec icon + XCursor theme, brand fonts
-  (Inter, Space Grotesk, JetBrains Mono), GRUB theme and original wallpapers.
-* **Living desktop** — `org.coresec.dynamic` Plasma wallpaper plugin with
-  *Aurora*, *Pulse* and *Letter Rain* styles: glowing rings, floating CoreSec
-  letters, violet/neon-green particles and letter-rain columns.
+  (Inter, Space Grotesk, JetBrains Mono), GRUB theme and the single CoreSec Landscape desktop wallpaper.
+* **Single bundled desktop wallpaper** — CoreSec Landscape. The dynamic
+  wallpaper plugin can layer glass accents over that same image; imported
+  personal or picture-of-the-day images are normalized to a safe 4K local copy.
 * **CoreSec Command Center** — custom panel applet (`org.coresec.launcher`) and
   PyQt6 application hub.
 * **CoreSec applications** — System Monitor, Network Monitor, Update Manager,
@@ -46,7 +46,7 @@ PipeWire, BlueZ, udisks2, KDE Plasma, SDDM and GRUB. Nothing is simulated.
 |---|---|
 | `branding/` | CoreSec source logo, derived emblems, palette, OFL fonts, app icons, docs |
 | `themes/` | Plasma look-and-feel, colour schemes, layout template, dynamic wallpaper, plasmoid, SDDM theme, Konsole theme, GRUB theme |
-| `wallpapers/` | Original static wallpapers + dynamic letter-rain source assets |
+| `wallpapers/` | CoreSec Landscape desktop art, lock-screen assets and dynamic effects source |
 | `icons/` | CoreSec icon theme and animated XCursor theme generator output |
 | `animations/` | Animated cursor source frames (CoreSec busy spinner) and animation source art |
 | `applications/` | Shared Qt design system and the nine CoreSec PyQt6 applications |

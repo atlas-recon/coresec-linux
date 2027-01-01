@@ -7,6 +7,7 @@ pkgbase = coresec-release
 	license = unknown
 	depends = bash
 	depends = rsync
+	depends = python-pillow
 	install = coresec-release.install
 
 	pkgname = coresec-release

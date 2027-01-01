@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from corelib.wallpaper_safety import normalize_wallpaper_image  # noqa: E402
 from corelib.coresec_ui import (  # noqa: E402
     Card, CoreSecWindow, TAGLINE, apply_style, asset, launch_detached, load_tokens,
     make_button, make_label, open_system_settings, run_cmd, which,
@@ -46,13 +47,7 @@ KWRITE = "kwriteconfig6"
 # even before the user picks anything.
 LOCK_PRESETS = [
     ("CoreSec Pearl-Dawn Lake (built-in default)", ""),
-    ("CoreSec Earth Horizon", "coresec-earth.png"),
-    ("CoreSec Earth Horizon (1080p)", "coresec-earth-1080p.jpg"),
-    ("CoreSec Orbital", "coresec-orbital.jpg"),
-    ("CoreSec Neon Abstract", "coresec-neon-abstract.png"),
-    ("CoreSec Minimal", "coresec-minimal.png"),
-    ("CoreSec Letter Rain", "coresec-letter-rain.png"),
-    ("CoreSec Professional Light", "coresec-professional-light.png"),
+    ("CoreSec Landscape", "coresec-landscape.jpg"),
 ]
 
 ACCENTS = {
@@ -85,7 +80,8 @@ def wallpaper_glass_tint(path) -> tuple[str, str, str] | None:
         from PIL import Image
 
         with Image.open(path) as im:
-            im = im.convert("RGB").resize((24, 14))
+            im.thumbnail((96, 56), Image.Resampling.BOX)
+            im = im.convert("RGB")
             pixels = list(im.getdata())
         if not pixels:
             return None
@@ -302,7 +298,7 @@ class CustomizeWindow(CoreSecWindow):
     # ---- Wallpaper ------------------------------------------------------------
     def _page_wallpaper(self) -> QWidget:
         v = QVBoxLayout()
-        card, body = self._card("Desktop Wallpaper", "The CoreSec Landscape sunset artwork is the default. Pick any JPG, PNG or WebP image for your desktop — it is saved for your user and restored at every login.")
+        card, body = self._card("Desktop Wallpaper", "CoreSec includes one desktop wallpaper. Choose an image you downloaded (including a picture-of-the-day image); it is resized to a safe 4K copy before Plasma loads it.")
         row = QHBoxLayout()
         b = make_button("Choose desktop wallpaper…", "primary")
         b.clicked.connect(self._choose_desktop_wallpaper)
@@ -310,9 +306,6 @@ class CustomizeWindow(CoreSecWindow):
         b2 = make_button("Restore CoreSec Landscape wallpaper", "secondary")
         b2.clicked.connect(self._restore_desktop_wallpaper)
         row.addWidget(b2)
-        b3 = make_button("Open Plasma wallpaper settings", "ghost")
-        b3.clicked.connect(lambda: self._launch("systemsettings kcm_wallpaper"))
-        row.addWidget(b3)
         row.addStretch(1)
         body.addLayout(row)
         self.desktop_wall_label = self._hint("")
@@ -336,6 +329,11 @@ class CustomizeWindow(CoreSecWindow):
     def _choose_desktop_wallpaper(self):
         path, _ = QFileDialog.getOpenFileName(self, "Choose desktop wallpaper", str(HOME / "Pictures"), "Images (*.jpg *.jpeg *.png *.webp *.bmp)")
         if not path:
+            return
+        try:
+            path = str(normalize_wallpaper_image(path))
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._notify("Desktop wallpaper", str(exc), error=True)
             return
         ok = False
         if which("plasma-apply-wallpaperimage"):
@@ -551,6 +549,11 @@ class CustomizeWindow(CoreSecWindow):
     def _choose_lock_wallpaper(self):
         path, _ = QFileDialog.getOpenFileName(self, "Choose lock screen wallpaper", str(HOME / "Pictures"), "Images (*.jpg *.jpeg *.png *.webp)")
         if not path:
+            return
+        try:
+            path = str(normalize_wallpaper_image(path))
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._notify("Lock screen", str(exc), error=True)
             return
         args = ["apply", "--wallpaper", path]
         if not self.depth_check.isChecked():

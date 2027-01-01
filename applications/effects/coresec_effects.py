@@ -56,7 +56,7 @@ PROFILES = {
 }
 
 TOGGLES = [
-    ("animated_wallpaper", "Animated wallpaper", "Subtle animated glass accents over the CoreSec Earth wallpaper (veils and light shimmer)."),
+    ("animated_wallpaper", "Animated wallpaper", "Subtle animated glass accents over the CoreSec Landscape wallpaper (veils and light shimmer)."),
     ("floating_letters", "Floating letters & emblem glow", "Drifting CoreSec letters and a softly glowing emblem in the dynamic wallpaper."),
     ("particles", "Pearl light particles", "Drifting particles and bokeh in brand colours inside the dynamic wallpaper."),
     ("glow", "Glowing accents", "Glow halos on the dynamic wallpaper. Turn off for flatter, faster rendering."),
@@ -222,15 +222,15 @@ def detect_auto_profile() -> tuple[str, str]:
 
 
 def find_dynamic_base(style: str) -> Path:
-    names = {"aurora": "coresec-orbital.jpg", "pulse": "coresec-neon-abstract.png", "rain": "coresec-letter-rain.png"}
-    for fname in (names.get(style, ""), "coresec-orbital.jpg"):
+    names = {"aurora": "coresec-landscape.jpg", "pulse": "coresec-landscape.jpg", "rain": "coresec-landscape.jpg"}
+    for fname in (names.get(style, ""), "coresec-landscape.jpg"):
         if not fname:
             continue
         for base in (Path("/usr/share/backgrounds/coresec"), Path(__file__).resolve().parents[2] / "wallpapers" / "static"):
             p = base / fname
             if p.exists():
                 return p
-    return Path("/usr/share/backgrounds/coresec/coresec-orbital.jpg")
+    return Path("/usr/share/backgrounds/coresec/coresec-landscape.jpg")
 
 
 def apply_wallpaper_state(eff: dict, status) -> bool:

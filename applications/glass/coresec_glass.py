@@ -91,9 +91,13 @@ import QtQuick.Shapes
             property real ly: win.my - g.sy
             fragmentShader: shaderUrl
         }
-        Rectangle {                  // fallback when qsb is missing
+        Rectangle {
             anchors.fill: parent; visible: shaderUrl == ""; radius: g.radius
-            color: "#40ffffff"; border.color: "#90ffffff"
+            color: "#26ffffff"; border.color: "#72ffffff"
+        }
+        Rectangle {
+            anchors.fill: parent; color: "transparent"; radius: g.radius
+            border.color: "#58ffffff"; border.width: 1
         }
     }
 
@@ -103,7 +107,7 @@ import QtQuick.Shapes
         property real dx: 200
         property int period: 14000
         property real bx: 0
-        property real shift: 0
+        property real shift
         width: 900; height: 900; x: bx + shift
         SequentialAnimation on shift {
             loops: Animation.Infinite
@@ -129,14 +133,6 @@ import QtQuick.Shapes
         Blob { tint: "#1657ff"; bx: -300; y: -350; dx: 260 }
         Blob { tint: "#00c8ff"; bx: win.width - 520; y: 80; dx: -300; period: 17000 }
         Blob { tint: "#6a2cff"; bx: win.width * 0.2; y: win.height - 420; dx: 320; period: 21000 }
-        Repeater {
-            model: Math.ceil(win.width / 48)
-            Rectangle { x: index * 48; width: 1; height: wall.height; color: "#16ffffff" }
-        }
-        Repeater {
-            model: Math.ceil(win.height / 48)
-            Rectangle { y: index * 48; height: 1; width: wall.width; color: "#16ffffff" }
-        }
         Text {
             anchors.centerIn: parent; text: "CoreSec"; color: "#55ffffff"
             font.pixelSize: win.width / 6; font.weight: Font.Black
@@ -146,7 +142,8 @@ import QtQuick.Shapes
     HoverHandler { onPointChanged: { win.mx = point.position.x; win.my = point.position.y } }
     TapHandler { onTapped: island.open = false }
 
-    Text { x: 24; y: 16; color: "white"; font.pixelSize: 14; font.bold: true; text: "CoreSec" }
+    Text { id: brandButton; x: 24; y: 16; color: "white"; font.pixelSize: 14; font.bold: true; text: "CoreSec Linux" }
+    MouseArea { anchors.fill: brandButton; onClicked: island.open = !island.open }
     Text {
         anchors.right: parent.right; anchors.rightMargin: 24; y: 16
         color: "white"; font.pixelSize: 14; font.bold: true
@@ -192,26 +189,46 @@ import QtQuick.Shapes
     }
 
     // ---------- Dynamic island (small by default) ----------
-    Rectangle {
+    Glass {
         id: island
         property bool open: false
-        property int secs: 0          // timer seconds remaining
-        z: 10; y: 10; x: (win.width - width) / 2; clip: true; color: "black"
-        width: open ? 340 : (secs > 0 ? 190 : 108)
-        height: open ? 148 : 30
-        radius: open ? 38 : 15
-        border.color: "#38ffffff"
-        scale: press.pressed && !open ? 0.93 : 1
+        property int secs: 0
+        z: 10; y: 10; x: (win.width - width) / 2; clip: true
+        sx: x; sy: y
+        width: open ? 360 : (secs > 0 ? 190 : 108)
+        height: open ? 172 : 34
+        radius: open ? 34 : 17
+        scale: press.pressed ? 0.96 : press.containsMouse ? 1.035 : 1
         Behavior on width { SpringAnimation { spring: 4; damping: 0.3; epsilon: 0.25 } }
         Behavior on height { SpringAnimation { spring: 4; damping: 0.3; epsilon: 0.25 } }
         Behavior on radius { NumberAnimation { duration: 250 } }
-        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         function clock() { return Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0") }
         Timer {
             interval: 1000; repeat: true; running: island.secs > 0
             onTriggered: if (--island.secs === 0) win.notify("Timer", "Time is up")
         }
-        MouseArea { id: press; anchors.fill: parent; onClicked: island.open = !island.open }
+        MouseArea {
+            id: press; anchors.fill: parent; hoverEnabled: true
+            onClicked: island.open = !island.open
+        }
+        Row {
+            visible: island.open
+            anchors.top: parent.top; anchors.topMargin: 12
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 10
+            Text { text: "CORESEC LINUX"; color: "white"; font.pixelSize: 11; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+            Rectangle {
+                width: 30; height: 28; radius: 14; color: minimizeArea.containsMouse ? "#60ffffff" : "#24ffffff"
+                Text { anchors.centerIn: parent; text: "−"; color: "white"; font.pixelSize: 19 }
+                MouseArea { id: minimizeArea; anchors.fill: parent; hoverEnabled: true; onClicked: win.visibility = Window.Minimized }
+            }
+            Rectangle {
+                width: 30; height: 28; radius: 14; color: exitArea.containsMouse ? "#88ff6677" : "#24ffffff"
+                Text { anchors.centerIn: parent; text: "×"; color: "white"; font.pixelSize: 17 }
+                MouseArea { id: exitArea; anchors.fill: parent; hoverEnabled: true; onClicked: Qt.quit() }
+            }
+        }
 
         Item {
             anchors.fill: parent; visible: !island.open && island.secs > 0
@@ -220,7 +237,8 @@ import QtQuick.Shapes
                    text: island.clock(); color: "#3d8bff"; font.pixelSize: 13; font.bold: true }
         }
         Column {
-            anchors.centerIn: parent; spacing: 8; opacity: island.open ? 1 : 0; visible: opacity > 0
+            anchors.horizontalCenter: parent.horizontalCenter; y: island.open ? 54 : 0
+            spacing: 8; opacity: island.open ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Text { anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font.pixelSize: 30; font.bold: true
                    text: island.secs > 0 ? island.clock() : Qt.formatTime(win.now, "HH:mm:ss") }

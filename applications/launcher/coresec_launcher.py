@@ -93,7 +93,19 @@ class AppEntry:
         em = asset("coresec-emblem-light.png")
         if em:
             return QPixmap(str(em)).scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        return None
+        pm = QPixmap(size, size)
+        pm.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pm)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        tokens = load_tokens()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(tokens["surface3"]))
+        painter.drawRoundedRect(1, 1, size - 2, size - 2, max(5, size // 5), max(5, size // 5))
+        painter.setPen(QColor(tokens["accent_hi"]))
+        painter.setFont(QFont("Inter", max(8, size // 2), QFont.Weight.Bold))
+        painter.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, "C")
+        painter.end()
+        return pm
 
     def command(self) -> list[str]:
         raw = FIELD_CODES.sub("", self.exec_line or "").strip()
@@ -526,7 +538,12 @@ class CommandCenter(QMainWindow):
         self.search.textChanged.connect(self._on_search)
         self.search.returnPressed.connect(self._launch_selected)
         search_row.addWidget(self.search, 1)
-        close_btn = make_button("ESC  Close", "ghost")
+        minimize_btn = make_button("−  Minimize", "ghost")
+        minimize_btn.setToolTip("Minimize CoreSec Command Center")
+        minimize_btn.clicked.connect(self.showMinimized)
+        search_row.addWidget(minimize_btn)
+        close_btn = make_button("×  Exit", "ghost")
+        close_btn.setToolTip("Close CoreSec Command Center (Esc)")
         close_btn.clicked.connect(self.close)
         search_row.addWidget(close_btn)
         left.addLayout(search_row)
