@@ -38,8 +38,9 @@ if [ -d "$OV" ]; then
     if [ -f "$OV/coresec.gpg" ] && [ -f "$OV/coresec-trusted" ]; then
         install -D -m 644 "$OV/coresec.gpg" /usr/share/pacman/keyrings/coresec.gpg
         install -D -m 644 "$OV/coresec-trusted" /usr/share/pacman/keyrings/coresec-trusted
-        pacman-key --populate coresec
-        log "CoreSec package-signing key trusted by pacman."
+        pacman-key --init
+        pacman-key --populate
+        log "Arch and CoreSec package-signing keys trusted by pacman."
     fi
     if [ -f "$OV/bash.bashrc.fragment" ] && ! grep -q '/etc/coresec/shell/coresec\.bash' /etc/bash.bashrc; then
         printf '\n# CoreSec Linux — system bash branding\n' >> /etc/bash.bashrc
