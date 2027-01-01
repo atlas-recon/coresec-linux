@@ -19,7 +19,9 @@ rsync -a --delete --include='*.png' --exclude='*' "$ROOT/applications/icons/" /u
 install -d -m 755 /usr/share/coresec/applications
 for source in "$ROOT"/applications/*/; do
     [ -d "$source" ] || continue
-    [ "$(basename "$source")" = icons ] && continue
+    case "$(basename "$source")" in
+        icons|installer) continue ;;
+    esac
     sync_tree "$source" "/usr/share/coresec/applications/$(basename "$source")"
 done
 : > /usr/share/coresec/applications/corelib/__init__.py
@@ -29,16 +31,21 @@ find /usr/share/coresec/applications -type f -exec chmod 644 {} +
 install -d -m 755 /usr/bin /usr/local/bin
 for source in "$ROOT"/configuration/bin/*; do
     [ -f "$source" ] || continue
+    [ "$(basename "$source")" = coresec-installer ] && continue
     install -m 755 "$source" "/usr/bin/$(basename "$source")"
 done
 for source in "$ROOT"/configuration/local-bin/*; do
     [ -f "$source" ] || continue
+    [ "$(basename "$source")" = coresec-install-core ] && continue
     install -m 755 "$source" "/usr/local/bin/$(basename "$source")"
 done
-install -m 755 "$ROOT/scripts/installer/coresec-install-core" /usr/local/bin/coresec-install-core
 install -Dm755 "$ROOT/applications/glass/coresec_glass.py" /opt/coresec-glass/coresec_glass.py
 install -d -m 755 /usr/share/applications
-install -m 644 "$ROOT"/configuration/applications/*.desktop /usr/share/applications/
+for source in "$ROOT"/configuration/applications/*.desktop; do
+    [ -f "$source" ] || continue
+    [ "$(basename "$source")" = coresec-installer.desktop ] && continue
+    install -m 644 "$source" /usr/share/applications/
+done
 
 sync_tree "$ROOT/icons/CoreSec" /usr/share/icons/CoreSec
 install -d -m 755 /usr/share/fonts/coresec /usr/share/backgrounds/coresec /usr/share/wallpapers/CoreSec
